@@ -83,3 +83,5 @@ Both cases are assertions in the test file, along with the table above.
 - For CI and server cron, schedule in UTC knowingly. My own daily publishing job runs on a UTC cron, which is fine because it doesn't promise anyone a local time. GitHub can also start scheduled runs hours late under load, so don't use it for anything time-critical.
 
 Related: [error budgets and burn-rate alerts](/blog/slo-error-budget-burn-rate/). If you schedule planned maintenance windows in local time, compute them the same way, or a window can shift by an hour across a DST change.
+
+To test date rules like these, pass the clock in rather than faking the system time: [two test assumptions that broke on a real database](/blog/fake-clock-shared-database-tests/).

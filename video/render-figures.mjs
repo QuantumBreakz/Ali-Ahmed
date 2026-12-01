@@ -11,7 +11,8 @@ const all = [...readFileSync(new URL("./src/Figures.tsx", import.meta.url), "utf
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : all;
 for (const id of ids) {
   const png = `${out}${id.slice(4)}.png`;
-  execFileSync("npx", ["remotion", "still", "src/index.ts", id, png, "--image-format=png"], { stdio: "inherit" });
+  // A fixed port: Remotion can pick 3000 when another app holds it on IPv6 only, then load that app's page instead.
+  execFileSync("npx", ["remotion", "still", "src/index.ts", id, png, "--image-format=png", "--port=3123"], { stdio: "inherit" });
   execFileSync("python3", [
     "-c",
     "import sys; from PIL import Image; im = Image.open(sys.argv[1]).convert('RGB'); im.save(sys.argv[2], 'WEBP', quality=86, method=6); im.save(sys.argv[2][:-5] + '.jpg', 'JPEG', quality=86, optimize=True, progressive=True)",

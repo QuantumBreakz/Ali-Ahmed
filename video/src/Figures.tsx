@@ -3920,6 +3920,288 @@ export function FigJwtChecks() {
   );
 }
 
+/* 74. Kanban orphans ------------------------------------------------------------------------------------------- */
+export function FigKanbanOrphans() {
+  const cols: [string, string[]][] = [
+    ["Replied", ["#4"]],
+    ["Positive Intent", []],
+    ["Meeting Booked", ["#5"]],
+    ["Nurturing", []],
+  ];
+  return (
+    <Frame kicker="CRM board · one column per status" title="A status without a column hides its records, with no error">
+      <svg width={1456} height={580} viewBox="0 0 1456 580">
+        <rect x={0} y={0} width={360} height={270} rx={14} fill={color.surface} stroke={color.warm} strokeWidth={2} />
+        <text x={20} y={36} fill={color.warm} fontSize={21} fontFamily={sans}>
+          No column after the refactor
+        </text>
+        {["#1 New", "#2 New", "#3 Contacted"].map((t, i) => (
+          <g key={t}>
+            <rect x={20} y={56 + i * 54} width={320} height={42} rx={8} fill="none" stroke={color.warm} strokeDasharray="6 5" />
+            <text x={36} y={84 + i * 54} fill={color.muted} fontSize={19} fontFamily={mono}>
+              {t}: not drawn
+            </text>
+          </g>
+        ))}
+        <text x={20} y={240} fill={color.muted} fontSize={17} fontFamily={sans}>
+          #6 Converted: hidden on purpose
+        </text>
+        {cols.map(([name, items], i) => (
+          <g key={name}>
+            <rect x={400 + i * 264} y={0} width={244} height={270} rx={14} fill={color.surface} stroke={color.line} />
+            <text x={400 + i * 264 + 16} y={36} fill={color.ink} fontSize={20} fontFamily={sans}>
+              {name}
+            </text>
+            {items.map((it) => (
+              <g key={it}>
+                <rect x={400 + i * 264 + 16} y={56} width={212} height={42} rx={8} fill={color.accentDim} stroke={color.accent} />
+                <text x={400 + i * 264 + 32} y={84} fill={color.ink} fontSize={19} fontFamily={mono}>
+                  {it}
+                </text>
+              </g>
+            ))}
+          </g>
+        ))}
+        <text x={0} y={330} fill={color.warm} fontSize={24} fontFamily={sans}>
+          2 of 6 records on the board. 3 vanished, and nothing reported it.
+        </text>
+        <text x={0} y={390} fill={color.ink} fontSize={22} fontFamily={sans}>
+          Fix: group every record once and count orphans; check every status is a column or deliberately hidden.
+        </text>
+        <text x={0} y={440} fill={color.accent} fontSize={20} fontFamily={mono}>
+          {"PLACEMENT satisfies Record<Status, Placement>  →  a forgotten status is a compile error"}
+        </text>
+      </svg>
+    </Frame>
+  );
+}
+
+/* 75. JWKS local verification ----------------------------------------------------------------------------------- */
+export function FigJwksLocal() {
+  return (
+    <Frame kicker="Access tokens · ES256 · Node.js WebCrypto" title="Verify the signature yourself; stop asking the auth server">
+      <svg width={1456} height={580} viewBox="0 0 1456 580">
+        <text x={0} y={24} fill={color.warm} fontSize={22} fontFamily={sans}>
+          Call the auth server
+        </text>
+        <Box x={0} y={44} w={220} h={80} title="Request" />
+        <Arrow x1={220} y1={84} x2={300} y2={84} />
+        <Box x={300} y={44} w={300} h={80} title="Auth server" sub="network round-trip" tone={color.warm} />
+        <Arrow x1={600} y1={84} x2={680} y2={84} />
+        <Box x={680} y={44} w={220} h={80} title="Query" />
+        <text x={940} y={80} fill={color.muted} fontSize={19} fontFamily={sans}>
+          every request, every poll
+        </text>
+        <text x={0} y={190} fill={color.accent} fontSize={22} fontFamily={sans}>
+          Verify locally
+        </text>
+        <Box x={0} y={210} w={220} h={80} title="Request" />
+        <Arrow x1={220} y1={250} x2={300} y2={250} />
+        <Box x={300} y={210} w={300} h={80} title="Check signature" sub="cached JWKS, ~60 µs" tone={color.accent} />
+        <Arrow x1={600} y1={250} x2={680} y2={250} />
+        <Box x={680} y={210} w={220} h={80} title="Query" />
+        <text x={940} y={246} fill={color.muted} fontSize={19} fontFamily={sans}>
+          1 JWKS fetch for 1,000 requests
+        </text>
+        <rect x={0} y={330} width={1456} height={110} rx={14} fill={color.surface} stroke={color.warm} strokeWidth={2} />
+        <text x={24} y={372} fill={color.warm} fontSize={22} fontFamily={sans}>
+          The trade-off: a signed-out session's token still verifies until exp (3,600 s in the test).
+        </text>
+        <text x={24} y={410} fill={color.muted} fontSize={19} fontFamily={sans}>
+          Keep tokens short, and look up account status yourself if it must apply on every request.
+        </text>
+        <text x={0} y={490} fill={color.muted} fontSize={19} fontFamily={sans}>
+          In the CRM, a notification poll every 45 s per open tab made 4 Supabase requests, one of them to Auth.
+        </text>
+      </svg>
+    </Frame>
+  );
+}
+
+/* 76. Test assumptions ------------------------------------------------------------------------------------------ */
+export function FigTestAssumptions() {
+  const panel = (x: number, title: string, lines: [string, string][], fix: string) => (
+    <g>
+      <rect x={x} y={0} width={700} height={400} rx={14} fill={color.surface} stroke={color.line} />
+      <text x={x + 24} y={40} fill={color.ink} fontSize={24} fontFamily={sans}>
+        {title}
+      </text>
+      {lines.map(([t, tone], i) => (
+        <text key={t} x={x + 24} y={92 + i * 44} fill={tone} fontSize={19} fontFamily={i % 2 ? sans : mono}>
+          {t}
+        </text>
+      ))}
+      <rect x={x + 24} y={310} width={652} height={66} rx={10} fill={color.accentDim} stroke={color.accent} />
+      <text x={x + 44} y={350} fill={color.accent} fontSize={19} fontFamily={sans}>
+        {fix}
+      </text>
+    </g>
+  );
+  return (
+    <Frame kicker="Real-database test suite · 308 of 310 passing, no app bug" title="Both failures were facts the tests took for granted">
+      <svg width={1456} height={580} viewBox="0 0 1456 580">
+        {panel(
+          0,
+          "A fake clock",
+          [
+            ["Date → 2031-06-10T20:00Z", color.muted],
+            ["to check: 20:00 UTC is already tomorrow in Karachi", color.muted],
+            ["real 1-hour token → 401 expired", color.warm],
+            ["the API now checks exp against the faked clock", color.muted],
+          ],
+          "Fix: inject the clock into the date rule only"
+        )}
+        {panel(
+          756,
+          "A shared table",
+          [
+            ["week: 3 rows · 1 person · 13 replies", color.muted],
+            ["true while the project was empty", color.muted],
+            ["→ 4 rows · 2 people · 20 replies", color.warm],
+            ["after a real person filed a report that week", color.muted],
+          ],
+          "Fix: assert on the test's own user: still 3 · 1 · 13"
+        )}
+        <text x={0} y={460} fill={color.ink} fontSize={23} fontFamily={sans}>
+          After both fixes: 310 of 310, without touching application code.
+        </text>
+      </svg>
+    </Frame>
+  );
+}
+
+/* 77. Foreign key index ----------------------------------------------------------------------------------------- */
+export function FigFkIndex() {
+  const bar = (y: number, label: string, ms: number, max: number, tone: string, text: string) => (
+    <g>
+      <text x={0} y={y + 22} fill={color.muted} fontSize={19} fontFamily={sans}>
+        {label}
+      </text>
+      <rect x={250} y={y} width={Math.max((ms / max) * 900, 6)} height={32} rx={6} fill={tone} />
+      <text x={262 + Math.max((ms / max) * 900, 6)} y={y + 24} fill={color.ink} fontSize={20} fontFamily={mono}>
+        {text}
+      </text>
+    </g>
+  );
+  return (
+    <Frame kicker="PostgreSQL 17.5 · 2,000 companies · 200,000 contacts" title="Postgres doesn't index the column a foreign key lives on">
+      <svg width={1456} height={580} viewBox="0 0 1456 580">
+        <text x={0} y={24} fill={color.ink} fontSize={21} fontFamily={sans}>
+          Indexes Postgres created: companies_pkey, contacts_pkey. Nothing on contacts.company_id.
+        </text>
+        <text x={0} y={84} fill={color.ink} fontSize={22} fontFamily={sans}>
+          One company's 100 contacts
+        </text>
+        {bar(100, "no index (seq scan)", 11.4, 11.4, color.warm, "~11 ms")}
+        {bar(146, "with index", 0.44, 11.4, color.accent, "0.44 ms")}
+        <text x={0} y={240} fill={color.ink} fontSize={22} fontFamily={sans}>
+          Delete 50 companies, on delete cascade
+        </text>
+        {bar(256, "no index", 560, 560, color.warm, "~560 ms")}
+        {bar(302, "with index", 4, 560, color.accent, "4 ms")}
+        <text x={0} y={364} fill={color.muted} fontSize={19} fontFamily={sans}>
+          Without the index, the cascade scans every contact once per deleted company.
+        </text>
+        <text x={0} y={420} fill={color.accent} fontSize={21} fontFamily={mono}>
+          create index concurrently contacts_company_id_idx on contacts (company_id);
+        </text>
+        <text x={0} y={466} fill={color.muted} fontSize={19} fontFamily={sans}>
+          Find the rest: foreign keys in pg_constraint whose first column leads no index in pg_index.
+        </text>
+      </svg>
+    </Frame>
+  );
+}
+
+/* 78. X-Forwarded-For hops -------------------------------------------------------------------------------------- */
+export function FigXffHops() {
+  return (
+    <Frame kicker="Client IP behind one proxy · Node.js and Express 5.3" title="The first X-Forwarded-For entry is whatever the client sent">
+      <svg width={1456} height={580} viewBox="0 0 1456 580">
+        <Box x={0} y={20} w={340} h={90} title="Attacker 203.0.113.9" sub="sends XFF: 198.51.100.7" tone={color.warm} />
+        <Arrow x1={340} y1={65} x2={430} y2={65} />
+        <Box x={430} y={20} w={300} h={90} title="Your proxy" sub="appends the real address" />
+        <Arrow x1={730} y1={65} x2={820} y2={65} />
+        <Box x={820} y={20} w={636} h={90} title="X-Forwarded-For: 198.51.100.7, 203.0.113.9" />
+        <text x={850} y={150} fill={color.warm} fontSize={19} fontFamily={sans}>
+          ↑ first entry: the client's invention
+        </text>
+        <text x={1200} y={150} fill={color.accent} fontSize={19} fontFamily={sans}>
+          ↑ your proxy's hop
+        </text>
+        <rect x={0} y={190} width={700} height={150} rx={14} fill={color.surface} stroke={color.warm} strokeWidth={2} />
+        <text x={24} y={230} fill={color.warm} fontSize={22} fontFamily={sans}>
+          Limit 10 per IP, keyed on the first entry
+        </text>
+        <text x={24} y={292} fill={color.ink} fontSize={40} fontFamily={mono}>
+          100 of 100 allowed
+        </text>
+        <rect x={756} y={190} width={700} height={150} rx={14} fill={color.accentDim} stroke={color.accent} strokeWidth={2} />
+        <text x={780} y={230} fill={color.accent} fontSize={22} fontFamily={sans}>
+          Keyed on the proxy's hop
+        </text>
+        <text x={780} y={292} fill={color.ink} fontSize={40} fontFamily={mono}>
+          10 allowed
+        </text>
+        <text x={0} y={400} fill={color.ink} fontSize={21} fontFamily={mono}>
+          {'trust proxy = true  →  req.ip "1.2.3.4" (spoofed)'}
+        </text>
+        <text x={0} y={440} fill={color.ink} fontSize={21} fontFamily={mono}>
+          {'trust proxy = 1     →  req.ip "203.0.113.9" (real)'}
+        </text>
+        <text x={0} y={490} fill={color.muted} fontSize={19} fontFamily={sans}>
+          Count trusted hops from the right; everything to their left is a claim.
+        </text>
+      </svg>
+    </Frame>
+  );
+}
+
+/* 79. Migration history ----------------------------------------------------------------------------------------- */
+export function FigMigrationHistory() {
+  const rows: [string, string, string, boolean][] = [
+    ["CLI records 0001–0016", "versions match file prefixes", "ok: 0017, 0018 pending", true],
+    ["MCP tool applied the first two", "timestamp versions, e.g. 20261001195451", "missing-local: push fails", false],
+    ["0010–0012 run in the SQL editor", "nothing recorded", "missing-remote: out of order", false],
+    ["two branches add 0017", "second planned as pending", "insert fails: schema_migrations_pkey", false],
+  ];
+  return (
+    <Frame kicker="supabase db push · supabase_migrations.schema_migrations" title="The tables were right; the record of how they got there wasn't">
+      <svg width={1456} height={580} viewBox="0 0 1456 580">
+        {rows.map(([how, rec, result, ok], i) => (
+          <g key={how}>
+            <rect
+              x={0}
+              y={i * 84}
+              width={1456}
+              height={70}
+              rx={10}
+              fill={ok ? color.accentDim : color.surface}
+              stroke={ok ? color.accent : color.warm}
+              strokeWidth={2}
+            />
+            <text x={24} y={i * 84 + 43} fill={color.ink} fontSize={21} fontFamily={sans}>
+              {how}
+            </text>
+            <text x={470} y={i * 84 + 43} fill={color.muted} fontSize={19} fontFamily={sans}>
+              {rec}
+            </text>
+            <text x={1432} y={i * 84 + 43} fill={ok ? color.accent : color.warm} fontSize={19} fontFamily={mono} textAnchor="end">
+              {result}
+            </text>
+          </g>
+        ))}
+        <text x={0} y={400} fill={color.warm} fontSize={21} fontFamily={sans}>
+          The integration's error: "Remote migration versions not found in local migrations directory."
+        </text>
+        <text x={0} y={450} fill={color.ink} fontSize={22} fontFamily={sans}>
+          Fix once: verify the objects, rewrite the records to 0001–0018. Then: production migrations through one path only.
+        </text>
+      </svg>
+    </Frame>
+  );
+}
+
 export const figures = [
   { id: "fig-passport-ocr-vs-nfc", component: FigOcrVsNfc },
   { id: "fig-kyc-data-retention", component: FigKycRetention },
@@ -3994,4 +4276,10 @@ export const figures = [
   { id: "fig-homoglyph", component: FigHomoglyph },
   { id: "fig-idempotent-webhook", component: FigIdempotentWebhook },
   { id: "fig-jwt-checks", component: FigJwtChecks },
+  { id: "fig-kanban-orphans", component: FigKanbanOrphans },
+  { id: "fig-jwks-local", component: FigJwksLocal },
+  { id: "fig-test-assumptions", component: FigTestAssumptions },
+  { id: "fig-fk-index", component: FigFkIndex },
+  { id: "fig-xff-hops", component: FigXffHops },
+  { id: "fig-migration-history", component: FigMigrationHistory },
 ] as const;

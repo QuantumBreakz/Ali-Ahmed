@@ -73,3 +73,5 @@ The first version of this check was a one-liner, `run: for f in ...; do ruby -ry
 - ` #` in a plain scalar starts a **comment**: the command is silently cut short, and no parser complains.
 
 For the backend this workflow drives, see how its job queue survives Redis restarts in [rebuilding a BullMQ queue after Redis loses its data](/blog/rebuild-bullmq-queue-after-redis-restart/), and for the deploy side of the same platforms, [what actually gets deployed to production](/blog/what-gets-deployed-to-production/).
+
+Database migrations break deploys just as quietly when they're applied outside the pipeline: [when migrations applied by hand break supabase db push](/blog/supabase-migration-history-mismatch/).

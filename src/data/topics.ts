@@ -306,7 +306,7 @@ export const topics: Topic[] = [
     title: "Reliable backends in Node.js, Python and Go",
     shortTitle: "Reliable backends",
     description:
-      "A guide to backend reliability patterns: idempotent webhooks and idempotency keys, the transactional outbox, multi-step approvals, one-time codes, resumable downloads, SSRF and CSV injection defences, graceful shutdown, request IDs, back-pressure, JWT verification, DST-safe scheduling, SLOs and latency percentiles.",
+      "A guide to backend reliability patterns: idempotent webhooks and idempotency keys, the transactional outbox, multi-step approvals, one-time codes, resumable downloads, SSRF and CSV injection defences, client IPs behind proxies, foreign key indexes, graceful shutdown, request IDs, back-pressure, JWT verification, DST-safe scheduling, SLOs and latency percentiles.",
     intro: [
       "Most production incidents aren't exotic. A webhook arrives twice, a retry charges a card again, an event is lost between a database commit and a queue, a deploy drops requests, or a dashboard averages percentiles. Each has a well-known fix.",
       "These articles implement those fixes in Node.js, Python and Go, each with tests that reproduce the failure first.",
@@ -333,7 +333,7 @@ export const topics: Topic[] = [
       },
       {
         heading: "Security at the edges",
-        posts: ["ssrf-protection-nodejs-fetch", "csv-injection-excel-exports-nodejs"],
+        posts: ["ssrf-protection-nodejs-fetch", "csv-injection-excel-exports-nodejs", "x-forwarded-for-client-ip", "verify-jwt-locally-jwks-nodejs"],
       },
       {
         heading: "Data from the web and from people",
@@ -350,6 +350,14 @@ export const topics: Topic[] = [
         ],
       },
       {
+        heading: "Databases and migrations",
+        posts: ["postgres-foreign-key-index", "supabase-migration-history-mismatch"],
+      },
+      {
+        heading: "Bugs that fail silently",
+        posts: ["kanban-board-missing-status-column", "fake-clock-shared-database-tests"],
+      },
+      {
         heading: "Time and measurement",
         posts: [
           "schedule-jobs-local-time-dst-python",
@@ -361,6 +369,16 @@ export const topics: Topic[] = [
       },
     ],
     faq: [
+      {
+        question: "Does Postgres automatically index foreign keys?",
+        answer:
+          "No. Postgres indexes primary keys and unique constraints, but not the referencing column of a foreign key. Without that index, looking up a parent's children and deleting or updating a parent both scan the whole child table, once per parent for a cascade. Create the index yourself, with create index concurrently on a live table.",
+      },
+      {
+        question: "How do you get the real client IP behind a proxy?",
+        answer:
+          "Read X-Forwarded-For from the right. Each proxy appends the address it received the connection from, and the client can send its own header, so the first entry is client-controlled. Take the entry added by the last proxy you run; in Express, set trust proxy to the number of proxies, never true.",
+      },
       {
         question: "How do you make a webhook handler idempotent?",
         answer:
