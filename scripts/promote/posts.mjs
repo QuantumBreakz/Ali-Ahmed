@@ -6,11 +6,16 @@ const folder = new URL("../../src/content/blog/", import.meta.url);
 
 function frontmatter(src) {
   const fm = src.match(/^---\n([\s\S]*?)\n---/)[1];
-  const get = (k) =>
-    fm
-      .match(new RegExp(`^${k}:\\s*(.*)$`, "m"))?.[1]
-      .trim()
-      .replace(/^"(.*)"$/, "$1");
+  // YAML scalars: Prettier may write a title single-quoted ('a "b" c', with '' for ') or double-quoted ("a \\"b\\" c").
+  const unquote = (v) => {
+    if (/^'.*'$/.test(v)) return v.slice(1, -1).replace(/''/g, "'");
+    if (/^".*"$/.test(v)) return JSON.parse(v);
+    return v;
+  };
+  const get = (k) => {
+    const v = fm.match(new RegExp(`^${k}:\\s*(.*)$`, "m"))?.[1].trim();
+    return v === undefined ? v : unquote(v);
+  };
   return {
     title: get("title"),
     description: get("description"),
