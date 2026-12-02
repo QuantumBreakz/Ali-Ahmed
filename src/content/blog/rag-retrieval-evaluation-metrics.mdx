@@ -3,6 +3,7 @@ title: "How to evaluate a RAG system: recall@k, MRR and groundedness, with code"
 seoTitle: "How to evaluate RAG: recall@k, MRR, groundedness"
 description: "Most RAG failures are retrieval failures. How to build a small golden set, measure retrieval with recall@k and MRR, check that answers are grounded in the retrieved text, and use the numbers to tune chunk size and top-k."
 publishedAt: 2026-11-06
+updatedAt: 2026-12-02
 tags: [RAG, LLMs, AI Engineering, Python]
 ---
 
@@ -38,10 +39,14 @@ def reciprocal_rank(retrieved: list[str], relevant: set[str]) -> float:
 
 def evaluate(golden: list[dict], search, k: int = 3) -> dict:
     answerable = [q for q in golden if q["relevant"]]
+    if not answerable:  # a slice of only no-answer questions has no retrieval score; judge it on abstention instead
+        return {"recall@k": None, "mrr": None}
     recalls = [recall_at_k(search(q["question"]), set(q["relevant"]), k) for q in answerable]
     ranks = [reciprocal_rank(search(q["question"]), set(q["relevant"])) for q in answerable]
     return {"recall@k": sum(recalls) / len(recalls), "mrr": sum(ranks) / len(ranks)}
 ```
+
+If you report metrics per slice, a slice made only of no-answer questions has nothing to retrieve, so the function returns `None` rather than dividing by zero (a reader on DEV caught the original version raising `ZeroDivisionError`). Score that slice on whether the system correctly declines to answer.
 
 Each golden item is `{"question": ..., "relevant": [chunk ids]}`, and `search` is your retriever. Unanswerable questions are skipped here and tested in step 3.
 
