@@ -3,6 +3,7 @@ title: "Liveness detection certification explained: ISO/IEC 30107-3, APCER, BPCE
 seoTitle: "Liveness detection certification: ISO/IEC 30107-3"
 description: "What 'certified liveness' means: presentation attack detection testing under ISO/IEC 30107-3, how APCER is computed per attack type and why pooling hides weak spots, BPCER at the same threshold, and what to ask a vendor for. Tested Python for the metrics."
 publishedAt: 2026-11-20
+updatedAt: 2026-12-02
 tags: [KYC, Security, Computer Vision, Evaluation]
 ---
 
@@ -56,6 +57,18 @@ The headline APCER is **2%**, the worst species. Pooling all 450 attacks togethe
 ## Why BPCER has to come with it
 
 Any system can reach 0% APCER by rejecting everyone. BPCER is what that costs: every rejected genuine person is a customer who failed to sign up, or who tries again and again. The two are set by the same threshold, the same trade-off as [false accepts and false rejects in face matching](/blog/face-match-threshold-far-frr/). So a claim of "0% APCER" without the BPCER **at the same threshold** isn't a result. And if the product's scores are shown to reviewers as probabilities, they should also be [calibrated](/blog/model-calibration-ece-temperature-scaling/).
+
+## Who certifies liveness detection, and what are Level 1 and Level 2?
+
+ISO/IEC 30107-3 defines **how** presentation attack detection is tested and reported (the metrics above); it doesn't run tests itself. Independent labs do. The best known is **iBeta**, a lab accredited by NIST's NVLAP programme, whose test levels describe **how much effort the attacks take**:
+
+| Test level           | Attacks used (simplified)                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| Level 1              | Cheap, readily available instruments: printed photos, screen replays of photos and video |
+| Level 2              | More effort and cost: 3D masks and other higher-fidelity artefacts                       |
+| Level 3 (added 2025) | Attacks needing substantially more skill and resources, aimed at higher-risk uses        |
+
+"Certified to Level 2" therefore means the product resisted that lab's Level 2 attack set at the time of testing, under the lab's conditions. It doesn't cover injection attacks (a virtual camera feeding a video into the app), which bypass the camera entirely, so ask about those separately. FIDO Alliance runs a separate face verification certification that includes PAD testing, which some vendors cite instead.
 
 ## What to ask a vendor for
 

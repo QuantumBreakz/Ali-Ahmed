@@ -3,6 +3,7 @@ title: "Full-text search with SQLite FTS5 in Python: BM25 ranking, stemming and 
 seoTitle: "Full-text search with SQLite FTS5 in Python"
 description: "SQLite's FTS5 gives you BM25 keyword search with no server. How to set it up from Python's built-in sqlite3, why the default tokenizer doesn't match 'refund' to 'Refunds', why tiny indexes score everything 0, how to weight titles, and how to stop user input from breaking the query syntax. Tested code."
 publishedAt: 2026-11-20
+updatedAt: 2026-12-02
 tags: [Python, RAG, Databases, AI Engineering]
 ---
 
@@ -11,6 +12,17 @@ tags: [Python, RAG, Databases, AI Engineering]
 ![Search results for refund. With the default unicode61 tokenizer on four documents, only the page titled Refund policy matches, scoring -0.0, and the page that says refunds is missed. With porter stemming on ten documents, Refund policy scores -2.156 and Café opening hours -1.041.](/figures/fts5-stemming.webp)
 
 _What the tests showed before and after adding stemming. bm25() scores are lower-is-better._
+
+## FTS5 vs BM25: what's the difference?
+
+They aren't alternatives. **FTS5 is the index**: it tokenizes text, stores which documents contain which terms, and answers `MATCH` queries. **BM25 is the ranking formula** FTS5 uses to score those matches, exposed as the `bm25()` function and as the hidden **`rank`** column. With default settings `ORDER BY rank` and `ORDER BY bm25(docs)` give the same order and the same numbers. In SQLite 3.50.2, a search for "refund" scored Refund policy -0.7166 both ways. You can also make `rank` use column weights once, for every query:
+
+```sql title="fts5 rank configuration"
+INSERT INTO docs(docs, rank) VALUES ('rank', 'bm25(5.0, 1.0)');
+-- now ORDER BY rank weights the title 5x: Refund policy scores -1.0197, the same as bm25(docs, 5.0, 1.0)
+```
+
+Scores are negative, and **more negative is better**, which is why the queries below sort ascending.
 
 ## Setting up the index
 
@@ -81,7 +93,7 @@ For small and medium collections (tens of thousands of documents up to a few mil
 
 ## Summary
 
-- `CREATE VIRTUAL TABLE … USING fts5(...)`, then `MATCH` and `ORDER BY bm25(...)`. Lower is better.
+- FTS5 is the index; BM25 is its ranking, as `bm25()` or the `rank` column. `CREATE VIRTUAL TABLE … USING fts5(...)`, then `MATCH` and `ORDER BY bm25(...)`. Lower is better.
 - Use **`porter unicode61 remove_diacritics 2`** for English stemming and accent folding.
 - Weight columns in `bm25()`, and use `snippet()` to see what matched.
 - **Quote user input** before `MATCH`.
