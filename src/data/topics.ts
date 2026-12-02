@@ -106,6 +106,11 @@ export const topics: Topic[] = [
           "Measure false accepts and false rejects on labelled pairs at several thresholds, then pick the point that matches the risk: a lower false accept rate for high-value accounts, a lower false reject rate where friction loses customers. Check the rates per segment, such as device type, because one global number can hide a group that fails far more often.",
       },
       {
+        question: "Are pictures from KYC verification deleted?",
+        answer:
+          "Usually the raw images (selfie, document photos, liveness video) can be deleted soon after the decision, while identity records and the decision log are kept for the regulatory period, at least five years after the relationship ends under FATF-based AML rules. Under the GDPR you can ask what is held (Article 15) and ask for the images to be erased (Article 17); records the company must keep by law stay.",
+      },
+      {
         question: "What is the difference between KYC and AML?",
         answer:
           "KYC checks who a customer is, mostly at onboarding: identity verification, sanctions screening and a risk rating. AML is the whole programme against money laundering, and KYC is one part of it. AML also covers transaction monitoring after onboarding, investigating alerts, reporting suspicious activity and keeping records.",
@@ -351,7 +356,12 @@ export const topics: Topic[] = [
       },
       {
         heading: "Databases and migrations",
-        posts: ["postgres-foreign-key-index", "supabase-migration-history-mismatch"],
+        posts: [
+          "postgres-foreign-key-index",
+          "postgres-rls-delete-own-rows",
+          "postgres-remove-allowed-value-check-enum",
+          "supabase-migration-history-mismatch",
+        ],
       },
       {
         heading: "Bugs that fail silently",

@@ -3,6 +3,7 @@ title: "Are KYC verification photos deleted? How long identity data is kept, and
 seoTitle: "Are KYC verification photos deleted?"
 description: "What happens to your selfie and ID photos after KYC: why some records must be kept for years under anti-money-laundering rules while raw images can often be deleted much sooner, and a tested Python retention policy with legal holds and abandoned applications."
 publishedAt: 2026-11-20
+updatedAt: 2026-12-02
 tags: [KYC, Privacy, Compliance, Python]
 ---
 
@@ -76,9 +77,34 @@ What the tests confirm:
 - **Keep proof without the image.** A hash of a deleted file still lets you detect if the same file is uploaded again, without keeping the file. The same goes for [perceptual hashes of ID photos](/blog/duplicate-id-photo-perceptual-hash/).
 - **Keep the decision trail tamper-evident** for the years it must be kept, as with [a hash-chained audit log](/blog/ai-agent-audit-log-hash-chain/).
 
-## If you're the customer
+## Can you ask for your KYC photos to be deleted?
 
-You can ask the company, and usually its KYC provider, what they hold and for how long. Under the GDPR and similar laws you have a right of access and, where no legal duty to keep the data applies, a right to erasure. Expect the answer that core identity records must stay for the regulatory period; it's reasonable to ask whether the images themselves are still needed.
+Yes, and under the GDPR (and the UK GDPR) you can first ask what is held. Two rights apply:
+
+- **The right of access (Article 15):** the company must tell you what personal data it holds about you, why, who it shares it with (including its KYC provider) and how long it will keep it, and give you a copy.
+- **The right to erasure (Article 17):** you can ask for data to be deleted. It doesn't apply where keeping the data is needed **to comply with a legal obligation** (Article 17(3)(b)), which is exactly the AML record-keeping duty. So expect a split answer: core identity records kept for the regulatory period, and a real chance that **the selfie, the liveness video and the raw document photos** can go.
+
+A face image used to identify you is **biometric data**, a special category under Article 9, which makes "do you still need it?" a fair question for the company to have to answer.
+
+**Who to ask:** the company you signed up with. It's the controller. The KYC vendor that ran the check usually acts as its processor and will pass your request back to the company, so write to the company and name the vendor if you know it.
+
+**How long they have:** one month to respond, extendable by two further months for complex requests, as long as they tell you within the first month (Article 12(3)).
+
+```text title="Request template"
+Subject: Access and erasure request: identity verification data
+
+Under Articles 15 and 17 of the GDPR, please:
+1. Tell me what personal data you hold from my identity verification
+   (including selfies, document images and liveness recordings),
+   which providers processed it, and how long you will keep each item.
+2. Erase the images and video if you are not legally required to keep them,
+   and tell me which data you are keeping, and on what legal basis.
+
+Account email: ...
+Date of verification (approximate): ...
+```
+
+Outside the EU and UK the rights differ by country, but asking what is held, and whether the images are still needed, is always a reasonable request.
 
 ## Summary
 
@@ -86,6 +112,7 @@ You can ask the company, and usually its KYC provider, what they hold and for ho
 - AML rules (FATF: at least five years after the relationship ends) keep identity records; privacy rules push to delete what isn't needed.
 - Count retention from the **end of the relationship**, honour **legal holds**, and delete **abandoned** applications quickly.
 - Automate deletion, and delete from every copy.
+- As a customer, you can **ask what's held** (GDPR Article 15) and **ask for the images to be erased** (Article 17); identity records under a legal retention duty stay.
 
 Related: [how KYC identity verification works](/blog/how-kyc-identity-verification-works/) and [KYC vs AML vs KYB](/blog/kyc-vs-aml-vs-kyb/).
 

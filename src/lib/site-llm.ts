@@ -23,6 +23,11 @@ const portfolioPages = [
   { label: "Education", path: "/education/", description: pageDescriptions.education },
   { label: "Blog", path: "/blog/", description: "Tutorials, experiments, personal updates, and observations." },
   { label: "Guides by topic", path: "/topics/", description: "Reading paths through the blog, grouped by topic." },
+  {
+    label: "MRZ checker",
+    path: "/tools/mrz-checker/",
+    description: "Validate passport and ID card MRZ check digits (TD3, TD2, TD1, ICAO Doc 9303) in the browser.",
+  },
   { label: "Contact", path: "/contact/", description: pageDescriptions.contact },
   { label: "Privacy", path: "/privacy/", description: "No cookies or analytics; how my publishing tools use my own Google account." },
 ] as const;

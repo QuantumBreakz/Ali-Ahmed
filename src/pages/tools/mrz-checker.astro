@@ -1,0 +1,253 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHero from "../../components/PageHero.astro";
+import { personId, site } from "../../data/site";
+
+const url = new URL("/tools/mrz-checker/", site.url).href;
+const jsonLd = [
+  {
+    "@type": "WebApplication",
+    "@id": `${url}#app`,
+    name: "MRZ checker",
+    url,
+    description:
+      "Validate the check digits in a passport or ID card machine-readable zone (MRZ): TD3 passports, TD2 and TD1 ID cards, following ICAO Doc 9303. Runs in your browser.",
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Any",
+    isAccessibleForFree: true,
+    author: { "@id": personId },
+  },
+];
+---
+
+<BaseLayout
+  title="MRZ checker: validate passport and ID card check digits"
+  description="Paste a passport or ID card MRZ and check every check digit (document number, birth date, expiry, personal number, composite) for TD3, TD2 and TD1 documents, following ICAO Doc 9303. Runs in your browser; nothing is uploaded."
+  pageClass="page--tool"
+  footerVariant="compact"
+  jsonLd={jsonLd}
+>
+  <PageHero
+    title="MRZ checker"
+    lead="Paste the two or three lines from the bottom of a passport or ID card. Every check digit is recalculated in your browser; nothing is sent anywhere."
+  />
+
+  <section class="mrz-tool" aria-labelledby="mrz-input-label">
+    <label id="mrz-input-label" for="mrz-input">Machine-readable zone</label>
+    <textarea id="mrz-input" rows="3" spellcheck="false" autocomplete="off" autocapitalize="characters" aria-describedby="mrz-hint"></textarea>
+    <p id="mrz-hint" class="mrz-tool__hint">
+      Passport (TD3): 2 lines of 44 characters. ID card (TD1): 3 lines of 30. TD2 card: 2 lines of 36. Use &lt; for filler.
+    </p>
+    <div class="mrz-tool__actions">
+      <button type="button" id="mrz-check">Check</button>
+      <button type="button" class="mrz-tool__sample" data-sample="td3">Try a sample passport</button>
+      <button type="button" class="mrz-tool__sample" data-sample="td1">Try a sample ID card</button>
+    </div>
+    <div id="mrz-result" class="mrz-tool__result" aria-live="polite"></div>
+  </section>
+
+  <section class="mrz-about">
+    <h2>What this checks</h2>
+    <p>
+      An MRZ carries check digits so that a reading error can be caught. Each one is computed from the characters it protects: digits keep their
+      value, letters count from A = 10 to Z = 35, the filler &lt; counts as 0, and the values are multiplied by the repeating weights 7, 3, 1 and
+      summed modulo 10. The checker recalculates every digit the document's format defines: document number, date of birth, expiry date, the personal
+      number on passports, and the composite digit that covers all of them together. It also handles ID-card document numbers longer than nine
+      characters, which continue in the optional field.
+    </p>
+    <p>
+      A failed digit almost always means a reading error, most often the letter O read as the digit 0 or I read as 1. Passing all digits shows the
+      text is internally consistent; it doesn't prove the document is genuine. That takes the chip, as explained in
+      <a href="/blog/passport-ocr-vs-nfc-chip-verification/">OCR vs NFC chip reading</a>.
+    </p>
+    <h2>Learn more</h2>
+    <ul>
+      <li><a href="/blog/passport-mrz-check-digits/">How passport MRZ check digits work, with code</a></li>
+      <li><a href="/blog/mrz-parser-python-td3-td1/">Parsing every field of a TD3 or TD1 MRZ in Python</a></li>
+      <li><a href="/blog/mrz-ocr-error-correction/">Correcting MRZ OCR errors with check digits</a></li>
+      <li><a href="/blog/mrz-date-century-expiry/">Which century is 74? Parsing MRZ dates</a></li>
+      <li><a href="https://github.com/QuantumBreakz/mrz-checkdigit">mrz-checkdigit</a>, the same checks as a Python package</li>
+    </ul>
+    <p class="mrz-about__privacy">
+      Privacy: the check runs entirely in this page's JavaScript. The MRZ you paste isn't stored or sent; this site has no analytics. The samples are
+      ICAO's published specimen documents, not real people.
+    </p>
+  </section>
+</BaseLayout>
+
+<script>
+  import { validate } from "../../lib/mrz";
+
+  const samples: Record<string, string> = {
+    td3: "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO7408122F1204159ZE184226B<<<<<10",
+    td1: "I<UTOD231458907<<<<<<<<<<<<<<<\n7408122F1204159UTO<<<<<<<<<<<6\nERIKSSON<<ANNA<MARIA<<<<<<<<<<",
+  };
+  const input = document.querySelector<HTMLTextAreaElement>("#mrz-input")!;
+  const out = document.querySelector<HTMLDivElement>("#mrz-result")!;
+
+  const el = (tag: string, text?: string, cls?: string) => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  const date = (yymmdd: string) => (/^\d{6}$/.test(yymmdd) ? `${yymmdd.slice(4, 6)}/${yymmdd.slice(2, 4)}/${yymmdd.slice(0, 2)}` : yymmdd);
+
+  function run() {
+    out.replaceChildren();
+    if (!input.value.trim()) return;
+    try {
+      const r = validate(input.value);
+      const failed = r.checks.filter((c) => !c.ok);
+      out.append(
+        el(
+          "p",
+          failed.length
+            ? `${r.format}: ${failed.length} of ${r.checks.length} check digits fail (${failed.map((c) => c.field.toLowerCase()).join(", ")}).`
+            : `${r.format}: all ${r.checks.length} check digits are correct.`,
+          failed.length ? "mrz-tool__summary mrz-tool__summary--fail" : "mrz-tool__summary"
+        )
+      );
+      const table = document.createElement("table");
+      const head = el("tr");
+      for (const h of ["Field", "Characters", "Expected", "Found", "Result"]) head.append(Object.assign(el("th", h), { scope: "col" }));
+      table.append(Object.assign(el("caption", "Check digits"), { className: "mrz-tool__caption" }), el("thead"), el("tbody"));
+      table.tHead!.append(head);
+      for (const c of r.checks) {
+        const row = el("tr");
+        row.append(
+          Object.assign(el("th", c.field), { scope: "row" }),
+          el("td", c.value, "mrz-mono"),
+          el("td", c.expected, "mrz-mono"),
+          el("td", c.found, "mrz-mono"),
+          el("td", c.ok ? "Pass" : "Fail", c.ok ? "" : "mrz-fail")
+        );
+        table.tBodies[0].append(row);
+      }
+      const wrap = el("div", undefined, "mrz-tool__table");
+      wrap.tabIndex = 0;
+      wrap.setAttribute("role", "region");
+      wrap.setAttribute("aria-label", "Check digit results");
+      wrap.append(table);
+      const dl = el("dl", undefined, "mrz-tool__fields");
+      for (const [k, v] of [
+        ["Document", `${r.documentCode} issued by ${r.issuer}`],
+        ["Name", `${r.givenNames} ${r.surname}`.trim()],
+        ["Nationality", r.nationality],
+        ["Date of birth (DD/MM/YY)", date(r.birthDate)],
+        ["Sex", r.sex === "<" ? "unspecified" : r.sex],
+        ["Expiry (DD/MM/YY)", date(r.expiryDate)],
+      ])
+        dl.append(el("dt", k), el("dd", v));
+      out.append(wrap, dl);
+    } catch (e) {
+      out.append(el("p", (e as Error).message, "mrz-tool__summary mrz-tool__summary--fail"));
+    }
+  }
+
+  document.querySelector("#mrz-check")!.addEventListener("click", run);
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".mrz-tool__sample"))
+    b.addEventListener("click", () => {
+      input.value = samples[b.dataset.sample!];
+      run();
+    });
+</script>
+
+<style>
+  .mrz-tool,
+  .mrz-about {
+    max-width: 46rem;
+  }
+  .mrz-tool label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+  .mrz-tool textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    padding: 0.75rem;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    resize: vertical;
+  }
+  .mrz-tool__hint {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .mrz-tool__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1rem 0;
+  }
+  .mrz-tool__actions button {
+    font: inherit;
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .mrz-tool__actions #mrz-check {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+    color: var(--canvas);
+  }
+  .mrz-tool__actions button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .mrz-tool__summary {
+    font-weight: 600;
+  }
+  .mrz-tool__table {
+    overflow-x: auto;
+  }
+  .mrz-tool table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .mrz-tool th,
+  .mrz-tool td {
+    text-align: left;
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .mrz-tool__caption {
+    text-align: left;
+    color: var(--muted);
+    padding-bottom: 0.25rem;
+  }
+  :global(.mrz-mono) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow-wrap: anywhere;
+  }
+  :global(.mrz-fail) {
+    font-weight: 700;
+  }
+  .mrz-tool__fields {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+    margin-top: 1rem;
+  }
+  .mrz-tool__fields :global(dt) {
+    color: var(--muted);
+  }
+  .mrz-tool__fields :global(dd) {
+    margin: 0;
+  }
+  .mrz-about {
+    margin-top: 2.5rem;
+  }
+  .mrz-about__privacy {
+    color: var(--muted);
+  }
+</style>

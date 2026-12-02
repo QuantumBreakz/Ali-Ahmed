@@ -4202,6 +4202,100 @@ export function FigMigrationHistory() {
   );
 }
 
+/* 80. RLS delete ------------------------------------------------------------------------------------------------ */
+export function FigRlsDelete() {
+  const rows: [string, string, string, boolean][] = [
+    ["Rep, admin-only policy", "own row", "0 rows, no error", false],
+    ["Rep, widened policy", "own row", "1 row", true],
+    ["Rep, widened policy", "another rep's row", "0 rows, no error", false],
+    ["Admin", "any row", "1 row", true],
+    ["Deactivated rep", "own row", "0 rows", false],
+    ["Rep", "delete with no WHERE", "own 2 of 4 rows", true],
+  ];
+  return (
+    <Frame kicker="PostgreSQL 17.5 · row-level security · delete policy" title="RLS doesn't refuse a delete; it narrows it to 0 rows">
+      <svg width={1456} height={580} viewBox="0 0 1456 580">
+        <text x={0} y={24} fill={color.accent} fontSize={20} fontFamily={mono}>
+          {"using ((user_id = auth.uid() and is_active_user()) or is_admin())"}
+        </text>
+        {rows.map(([who, what, result, ok], i) => (
+          <g key={who + what}>
+            <rect
+              x={0}
+              y={50 + i * 60}
+              width={1456}
+              height={48}
+              rx={10}
+              fill={ok ? color.accentDim : color.surface}
+              stroke={ok ? color.accent : color.line}
+            />
+            <text x={20} y={81 + i * 60} fill={color.ink} fontSize={20} fontFamily={sans}>
+              {who}
+            </text>
+            <text x={420} y={81 + i * 60} fill={color.muted} fontSize={20} fontFamily={sans}>
+              {what}
+            </text>
+            <text x={1436} y={81 + i * 60} fill={ok ? color.accent : color.warm} fontSize={20} fontFamily={mono} textAnchor="end">
+              {result}
+            </text>
+          </g>
+        ))}
+        <text x={0} y={450} fill={color.ink} fontSize={22} fontFamily={sans}>
+          The API maps 0 rows to 404: missing or not yours, the same answer, so nothing leaks.
+        </text>
+        <text x={0} y={490} fill={color.muted} fontSize={19} fontFamily={sans}>
+          Test as a non-superuser role: superusers and service roles bypass RLS.
+        </text>
+      </svg>
+    </Frame>
+  );
+}
+
+/* 81. Retire a status ------------------------------------------------------------------------------------------- */
+export function FigRetireStatus() {
+  return (
+    <Frame kicker="PostgreSQL 17.5 · retiring the status New" title="Move the rows, replace the check, then change the default">
+      <svg width={1456} height={580} viewBox="0 0 1456 580">
+        {[
+          ["1. Move rows", "New → Replied"],
+          ["2. Replace check", "without New"],
+          ["3. Change default", "→ Replied"],
+        ].map(([t, s], i) => (
+          <g key={t}>
+            <Box x={i * 400} y={10} w={340} h={90} title={t} sub={s} tone={color.accent} />
+            {i < 2 && <Arrow x1={i * 400 + 340} y1={55} x2={i * 400 + 400} y2={55} />}
+          </g>
+        ))}
+        <text x={1220} y={50} fill={color.muted} fontSize={19} fontFamily={sans}>
+          in one
+        </text>
+        <text x={1220} y={76} fill={color.muted} fontSize={19} fontFamily={sans}>
+          transaction
+        </text>
+        {[
+          ["Check added before moving rows", "violated by some row", false],
+          ["Stale client inserts 'New'", "rejected by the check", true],
+          ["Default left as 'New'", "every default insert fails", false],
+          ["alter type … drop value (enum)", "not implemented", false],
+        ].map(([what, result, ok], i) => (
+          <g key={what as string}>
+            <rect x={0} y={150 + i * 66} width={1456} height={52} rx={10} fill={color.surface} stroke={ok ? color.accent : color.warm} />
+            <text x={20} y={183 + i * 66} fill={color.ink} fontSize={20} fontFamily={sans}>
+              {what}
+            </text>
+            <text x={1436} y={183 + i * 66} fill={ok ? color.accent : color.warm} fontSize={20} fontFamily={mono} textAnchor="end">
+              {result}
+            </text>
+          </g>
+        ))}
+        <text x={0} y={460} fill={color.muted} fontSize={19} fontFamily={sans}>
+          Enums can add and rename values but not drop them: use a CHECK or a lookup table for lists that change.
+        </text>
+      </svg>
+    </Frame>
+  );
+}
+
 export const figures = [
   { id: "fig-passport-ocr-vs-nfc", component: FigOcrVsNfc },
   { id: "fig-kyc-data-retention", component: FigKycRetention },
@@ -4282,4 +4376,6 @@ export const figures = [
   { id: "fig-fk-index", component: FigFkIndex },
   { id: "fig-xff-hops", component: FigXffHops },
   { id: "fig-migration-history", component: FigMigrationHistory },
+  { id: "fig-rls-delete", component: FigRlsDelete },
+  { id: "fig-retire-status", component: FigRetireStatus },
 ] as const;
