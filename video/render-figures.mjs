@@ -15,7 +15,7 @@ for (const id of ids) {
   execFileSync("npx", ["remotion", "still", "src/index.ts", id, png, "--image-format=png", "--port=3123"], { stdio: "inherit" });
   execFileSync("python3", [
     "-c",
-    "import sys; from PIL import Image; im = Image.open(sys.argv[1]).convert('RGB'); im.save(sys.argv[2], 'WEBP', quality=86, method=6); im.save(sys.argv[2][:-5] + '.jpg', 'JPEG', quality=86, optimize=True, progressive=True)",
+    "import sys; from PIL import Image; im = Image.open(sys.argv[1]).convert('RGB'); im.save(sys.argv[2], 'WEBP', quality=86, method=6); im.save(sys.argv[2][:-5] + '.jpg', 'JPEG', quality=86, optimize=True, progressive=True); im.resize((800, 450), Image.LANCZOS).save(sys.argv[2][:-5] + '-800.webp', 'WEBP', quality=82, method=6)",
     png,
     png.replace(/\.png$/, ".webp"),
   ]);

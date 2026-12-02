@@ -9,6 +9,7 @@ import { buildSecurity } from "./scripts/build-security.mjs";
 import tailwindcss from "@tailwindcss/vite";
 import { unified } from "@astrojs/markdown-remark";
 import { colorReplacements, shikiThemes, transformerShikiClasses } from "./scripts/shiki-classes.mjs";
+import { rehypeFigureImages } from "./scripts/figure-images.mjs";
 import { rehypeCode, remarkCodeTab, remarkHeading, remarkNpm, remarkStructure } from "fumadocs-core/mdx-plugins";
 
 const remarkPlugins = /** @type {import("@astrojs/markdown-remark").RemarkPlugins} */ (
@@ -17,6 +18,7 @@ const remarkPlugins = /** @type {import("@astrojs/markdown-remark").RemarkPlugin
 
 const rehypePlugins = /** @type {import("@astrojs/markdown-remark").RehypePlugins} */ (
   /** @type {unknown} */ ([
+    rehypeFigureImages,
     [
       rehypeCode,
       {
