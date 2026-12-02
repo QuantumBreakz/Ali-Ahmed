@@ -1,0 +1,134 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHero from "../../components/PageHero.astro";
+import "../../styles/tool.css";
+import { personId, site } from "../../data/site";
+
+const url = new URL("/tools/iban-checker/", site.url).href;
+const jsonLd = [
+  {
+    "@type": "WebApplication",
+    "@id": `${url}#app`,
+    name: "IBAN and card number checker",
+    url,
+    description:
+      "Validate an IBAN with the ISO 7064 mod-97 check and the country's length, or a payment card number with the Luhn check. Runs in your browser.",
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Any",
+    isAccessibleForFree: true,
+    author: { "@id": personId },
+  },
+];
+---
+
+<BaseLayout
+  title="IBAN and card number checker: mod-97 and Luhn"
+  description="Check an IBAN's mod-97 check digits and length for its country, or a card number's Luhn check digit, and see why a number fails. Runs in your browser; nothing is sent anywhere."
+  pageClass="page--tool"
+  footerVariant="compact"
+  jsonLd={jsonLd}
+>
+  <PageHero
+    title="IBAN and card number checker"
+    lead="Paste an IBAN or a card number. The check digits are recalculated in your browser; nothing is sent or stored."
+  />
+
+  <section class="tool" aria-labelledby="num-label">
+    <label id="num-label" for="num-input">IBAN or card number</label>
+    <input id="num-input" type="text" autocomplete="off" spellcheck="false" aria-describedby="num-hint" />
+    <p id="num-hint" class="tool__hint">
+      An IBAN starts with a country code, like PK36 SCBL 0000 0011 2345 6702. A card number is 12 to 19 digits. Spaces and dashes are ignored.
+    </p>
+    <div class="tool__actions">
+      <button type="button" id="num-check" class="tool__primary">Check</button>
+      <button type="button" class="tool__sample" data-sample="PK36SCBL0000001123456702">Try an example IBAN</button>
+      <button type="button" class="tool__sample" data-sample="4111 1111 1111 1111">Try a test card number</button>
+    </div>
+    <div id="num-result" class="tool__result" aria-live="polite"></div>
+  </section>
+
+  <section class="tool-about">
+    <h2>How the checks work</h2>
+    <p>
+      <strong>IBAN:</strong> the first four characters move to the end, every letter becomes a number (A = 10 to Z = 35), and the result must leave a remainder
+      of 1 when divided by 97 (ISO 7064 mod 97-10). The length must also match the country: 24 characters for Pakistan, 22 for the UK and Germany, 23 for
+      the UAE. The mod-97 check catches every single wrong character and every swap of two adjacent ones.
+    </p>
+    <p>
+      <strong>Card numbers:</strong> the Luhn check doubles every second digit from the right, subtracts 9 from any result over 9, and requires the total
+      to be a multiple of 10. It catches a single wrong digit and most adjacent swaps. The first digits identify the network.
+    </p>
+    <p>
+      Passing proves only that the number was typed consistently, not that the account or card exists. Please don't paste real card numbers into
+      websites, this one included: use the test numbers your payment provider publishes.
+    </p>
+    <h2>Learn more</h2>
+    <ul>
+      <li><a href="/blog/luhn-iban-check-digits/">Luhn and IBAN check digits explained, with Python code</a></li>
+      <li><a href="/tools/mrz-checker/">MRZ checker</a> for passports and ID cards</li>
+      <li><a href="/tools/cnic-validator/">CNIC number checker</a> for Pakistani identity card numbers</li>
+    </ul>
+    <p class="tool-about__privacy">
+      Privacy: the check runs entirely in this page's JavaScript. Nothing you type is stored or sent; this site has no analytics.
+    </p>
+  </section>
+</BaseLayout>
+
+<script>
+  import { checkCard, checkIban } from "../../lib/idchecks";
+
+  const input = document.querySelector<HTMLInputElement>("#num-input")!;
+  const out = document.querySelector<HTMLDivElement>("#num-result")!;
+  const el = (tag: string, text?: string, cls?: string) => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  const show = (summary: string, ok: boolean, fields: [string, string][]) => {
+    out.append(el("p", summary, ok ? "tool__summary" : "tool__summary tool-fail"));
+    const dl = el("dl", undefined, "tool__fields");
+    for (const [k, v] of fields) dl.append(el("dt", k), el("dd", v, "tool-mono"));
+    out.append(dl);
+  };
+
+  function run() {
+    out.replaceChildren();
+    const value = input.value.trim();
+    if (!value) return;
+    try {
+      if (/^[a-z]{2}/i.test(value)) {
+        const r = checkIban(value);
+        const problems = [!r.checksumOk && "the mod-97 check digits don't match", !r.lengthOk && `the length is wrong for ${r.country}`].filter(
+          Boolean
+        );
+        show(r.valid ? "Valid IBAN: the check digits and the length are right." : `Not valid: ${problems.join(", and ")}.`, r.valid, [
+          ["IBAN", r.iban],
+          ["Country", r.country],
+          ["Length", `${r.iban.replace(/ /g, "").length}${r.expectedLength ? ` (expected ${r.expectedLength})` : " (15 to 34 allowed)"}`],
+          ["Mod-97 check", r.checksumOk ? "Pass" : "Fail"],
+        ]);
+      } else {
+        const r = checkCard(value);
+        const problems = [!r.luhnOk && "the Luhn check digit doesn't match", !r.lengthOk && "card numbers have 12 to 19 digits"].filter(Boolean);
+        show(r.valid ? "Passes the Luhn check. It still may not be a real card." : `Not valid: ${problems.join(", and ")}.`, r.valid, [
+          ["Number", r.number],
+          ["Network", r.network],
+          ["Luhn check", r.luhnOk ? "Pass" : "Fail"],
+        ]);
+      }
+    } catch (e) {
+      out.append(el("p", (e as Error).message, "tool__summary tool-fail"));
+    }
+  }
+
+  document.querySelector("#num-check")!.addEventListener("click", run);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") run();
+  });
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".tool__sample"))
+    b.addEventListener("click", () => {
+      input.value = b.dataset.sample!;
+      run();
+    });
+</script>

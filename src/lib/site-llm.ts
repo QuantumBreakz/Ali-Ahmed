@@ -28,6 +28,16 @@ const portfolioPages = [
     path: "/tools/mrz-checker/",
     description: "Validate passport and ID card MRZ check digits (TD3, TD2, TD1, ICAO Doc 9303) in the browser.",
   },
+  {
+    label: "CNIC number checker",
+    path: "/tools/cnic-validator/",
+    description: "Check a Pakistani CNIC number's format and read its region and gender digits, in the browser.",
+  },
+  {
+    label: "IBAN and card number checker",
+    path: "/tools/iban-checker/",
+    description: "Validate IBAN mod-97 check digits and country length, or a card number's Luhn digit, in the browser.",
+  },
   { label: "Contact", path: "/contact/", description: pageDescriptions.contact },
   { label: "Privacy", path: "/privacy/", description: "No cookies or analytics; how my publishing tools use my own Google account." },
 ] as const;

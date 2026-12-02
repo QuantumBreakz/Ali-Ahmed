@@ -208,7 +208,7 @@ async function checkSharedHeader(page, viewport) {
     await summary.focus();
     await page.keyboard.press("Enter");
     await header.getByRole("navigation", { name: "Mobile navigation" }).waitFor({ state: "visible" });
-    assert.equal(await header.locator('#mobile-navigation a[href="/notes/"]').count(), 1);
+    assert.equal(await header.locator('#mobile-navigation a[href="/topics/"]').count(), 1);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector(".mobile-menu").open);
     assert.equal(await summary.evaluate((node) => document.activeElement === node), true);

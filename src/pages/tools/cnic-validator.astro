@@ -1,0 +1,113 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageHero from "../../components/PageHero.astro";
+import "../../styles/tool.css";
+import { personId, site } from "../../data/site";
+
+const url = new URL("/tools/cnic-validator/", site.url).href;
+const jsonLd = [
+  {
+    "@type": "WebApplication",
+    "@id": `${url}#app`,
+    name: "Pakistani CNIC number format checker",
+    url,
+    description:
+      "Check the format of a Pakistani CNIC number (12345-1234567-1), normalise it, and read the region and gender digits. Runs in your browser.",
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Any",
+    isAccessibleForFree: true,
+    author: { "@id": personId },
+  },
+];
+---
+
+<BaseLayout
+  title="CNIC number checker: validate a Pakistani CNIC format"
+  description="Check whether a Pakistani CNIC number is in a valid format (12345-1234567-1), normalise it, and see what its digits encode: region and gender. Runs in your browser; nothing is sent anywhere."
+  pageClass="page--tool"
+  footerVariant="compact"
+  jsonLd={jsonLd}
+>
+  <PageHero
+    title="CNIC number checker"
+    lead="Type a Pakistani CNIC number with or without hyphens. The check runs in your browser; the number isn't sent or stored."
+  />
+
+  <section class="tool" aria-labelledby="cnic-label">
+    <label id="cnic-label" for="cnic-input">CNIC number</label>
+    <input id="cnic-input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="cnic-hint" />
+    <p id="cnic-hint" class="tool__hint">13 digits: 12345-1234567-1 or 1234512345671. Urdu digits (۰–۹) are accepted.</p>
+    <div class="tool__actions">
+      <button type="button" id="cnic-check" class="tool__primary">Check</button>
+      <button type="button" id="cnic-sample">Try an example</button>
+    </div>
+    <div id="cnic-result" class="tool__result" aria-live="polite"></div>
+  </section>
+
+  <section class="tool-about">
+    <h2>What this can and can't tell you</h2>
+    <p>
+      A CNIC number has 13 digits: a five-digit locality code, a seven-digit serial and a final digit. By widely documented convention the first digit
+      is the region and the last digit is odd for men and even for women. The checker confirms the format, rejects half-hyphenated input like
+      12345-12345671, converts Urdu digits, and gives you the one canonical form to store.
+    </p>
+    <p>
+      What it can't do is tell you whether the number is real. Unlike a passport's machine-readable zone, a CNIC number has <strong
+        >no check digit</strong
+      >, so a mistyped number in the right format looks valid. Only a check against NADRA's records proves a number belongs to a person.
+    </p>
+    <h2>Learn more</h2>
+    <ul>
+      <li><a href="/blog/pakistan-cnic-number-validation/">Validating a Pakistani CNIC number: the format, the digits, and the limits</a></li>
+      <li><a href="/blog/ocr-non-latin-scripts-arabic-urdu/">Why OCR struggles with Arabic and Urdu</a></li>
+      <li><a href="/tools/mrz-checker/">MRZ checker</a> for passports and ID cards, which do have check digits</li>
+      <li><a href="https://github.com/QuantumBreakz/pk-cnic">pk-cnic</a>, the same checks as a Python package</li>
+    </ul>
+    <p class="tool-about__privacy">
+      Privacy: the check runs entirely in this page's JavaScript. Nothing you type is stored or sent; this site has no analytics. The example number
+      is made up.
+    </p>
+  </section>
+</BaseLayout>
+
+<script>
+  import { parseCnic } from "../../lib/idchecks";
+
+  const input = document.querySelector<HTMLInputElement>("#cnic-input")!;
+  const out = document.querySelector<HTMLDivElement>("#cnic-result")!;
+  const el = (tag: string, text?: string, cls?: string) => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+
+  function run() {
+    out.replaceChildren();
+    if (!input.value.trim()) return;
+    try {
+      const r = parseCnic(input.value);
+      out.append(el("p", "Valid format. The number can still be wrong: CNICs have no check digit.", "tool__summary"));
+      const dl = el("dl", undefined, "tool__fields");
+      for (const [k, v] of [
+        ["Canonical form", r.cnic],
+        ["Region (first digit)", r.region],
+        ["Locality code", r.localityCode],
+        ["Gender (last digit)", r.gender],
+      ])
+        dl.append(el("dt", k), el("dd", v, "tool-mono"));
+      out.append(dl);
+    } catch (e) {
+      out.append(el("p", (e as Error).message, "tool__summary tool-fail"));
+    }
+  }
+
+  document.querySelector("#cnic-check")!.addEventListener("click", run);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") run();
+  });
+  document.querySelector("#cnic-sample")!.addEventListener("click", () => {
+    input.value = "35202-1234567-1";
+    run();
+  });
+</script>

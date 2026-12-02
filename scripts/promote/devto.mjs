@@ -8,7 +8,7 @@
 // deployed first and every internal link is already an absolute aliahmed.si URL. Posts whose title
 // or canonical URL already exists on the DEV account are skipped, so re-running is safe.
 import { readFileSync } from "node:fs";
-import { posts } from "./posts.mjs";
+import { devTags, posts } from "./posts.mjs";
 
 const taken = new Set(
   readFileSync(new URL("./devto-taken.txt", import.meta.url), "utf8")
@@ -22,7 +22,6 @@ const limitArg = process.argv.indexOf("--limit");
 const limit = limitArg > -1 ? Number(process.argv[limitArg + 1]) : Infinity;
 if (mode !== "dry-run" && !key) throw new Error("Set DEVTO_API_KEY (https://dev.to/settings/extensions)");
 
-const devTags = (tags) => [...new Set(tags.map((t) => t.toLowerCase().replace(/[^a-z0-9]/g, "")))].filter(Boolean).slice(0, 4);
 // DEV's parser drops a fence whose info string has attributes (```js title="x"), so the closing fence opens a block
 // that swallows the rest of the article. Put the title on its own line above a plain fence.
 const body = (md) =>

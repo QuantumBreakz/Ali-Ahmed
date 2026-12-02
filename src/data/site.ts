@@ -93,7 +93,8 @@ export const navigation = [
   { label: "leadership", href: "/leadership/" },
   { label: "education", href: "/education/" },
   { label: "blog", href: "/blog/" },
-  { label: "notes", href: "/notes/" },
+  // Guides replace Notes in the menu until notes are published: the empty /notes/ index was the most internally linked page.
+  { label: "guides", href: "/topics/" },
   { label: "contact", href: "/contact/" },
 ] as const;
 

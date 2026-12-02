@@ -1,0 +1,98 @@
+/* Shared layout for the in-browser tools under /tools/. */
+.tool,
+.tool-about {
+  max-width: 46rem;
+}
+.tool label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.tool textarea,
+.tool input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  padding: 0.75rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  resize: vertical;
+}
+.tool__hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.tool__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.tool__actions button {
+  font: inherit;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.tool__actions .tool__primary {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--canvas);
+}
+.tool__actions button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.tool__summary {
+  font-weight: 600;
+}
+.tool__table {
+  overflow-x: auto;
+}
+.tool table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.tool th,
+.tool td {
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.tool__caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: 0.25rem;
+}
+.tool-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+.tool-fail {
+  font-weight: 700;
+}
+.tool__fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin-top: 1rem;
+}
+.tool__fields dt {
+  color: var(--muted);
+}
+.tool__fields dd {
+  margin: 0;
+}
+.tool-about {
+  margin-top: 2.5rem;
+}
+.tool-about__privacy {
+  color: var(--muted);
+}

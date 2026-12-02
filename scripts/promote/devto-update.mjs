@@ -4,8 +4,8 @@
 //   DEVTO_API_KEY=... node scripts/promote/devto-update.mjs --apply          updates articles whose body differs
 //   ... --apply --only slug-a,slug-b                                         limit to some posts
 //
-// Matches articles by canonical URL, replaces body_markdown (and the title when it differs; tags and canonical stay), never creates.
-import { posts } from "./posts.mjs";
+// Matches articles by canonical URL, replaces body_markdown (and the title and tags when they differ; canonical stays), never creates.
+import { devTags, posts } from "./posts.mjs";
 
 const key = process.env.DEVTO_API_KEY;
 if (!key) throw new Error("Set DEVTO_API_KEY");
@@ -41,18 +41,22 @@ for (const p of posts) {
   if (!markdown.ok) continue;
   const next = body(await markdown.text());
   const retitle = article.title !== p.title;
-  if (article.body_markdown?.trim() === next.trim() && !retitle) {
+  const tags = devTags(p.tags);
+  const retag = [...(article.tag_list ?? [])].sort().join() !== [...tags].sort().join();
+  if (article.body_markdown?.trim() === next.trim() && !retitle && !retag) {
     unchanged++;
     continue;
   }
   if (!apply) {
-    console.log(`would update: ${p.title}${retitle ? `  (title was: ${article.title})` : ""}`);
+    console.log(
+      `would update: ${p.title}${retitle ? `  (title was: ${article.title})` : ""}${retag ? `  (tags ${(article.tag_list ?? []).join(",")} → ${tags.join(",")})` : ""}`
+    );
     continue;
   }
   if (updated) await sleep(5_000); // DEV limits article writes; space them out
   const put = await api(`/articles/${article.id}`, {
     method: "PUT",
-    body: JSON.stringify({ article: { body_markdown: next, ...(retitle && { title: p.title }) } }),
+    body: JSON.stringify({ article: { body_markdown: next, ...(retitle && { title: p.title }), ...(retag && { tags }) } }),
   });
   if (put.status === 429) {
     console.log(`DEV rate limit reached; stopping. Run again later to continue from: ${p.title}`);
