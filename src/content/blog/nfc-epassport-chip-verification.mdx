@@ -3,6 +3,7 @@ title: "How NFC passport chip verification works: BAC, PACE, passive and chip au
 seoTitle: "How NFC passport chip verification works"
 description: "E-passports carry a chip with a signed copy of the data page and photo. How a phone reads it (BAC or PACE using the MRZ), how passive authentication proves the data is genuine, and how chip authentication stops cloning."
 publishedAt: 2026-11-08
+updatedAt: 2026-12-03
 tags: [KYC, Security, Identity Verification, Mobile]
 ---
 
@@ -42,9 +43,9 @@ Passive authentication proves the data is **genuine and unaltered**:
 
 If all of that passes, DG1 and DG2 are authentic. The DG2 photo is then a high-quality reference for [face matching](/blog/face-match-threshold-far-frr/), much better than a phone photo of the printed portrait.
 
-## Step 4: chip or active authentication
+## Step 4: what are chip authentication and active authentication?
 
-Passive authentication proves the **data** is genuine, but not that this **chip** is the original: signed data can be copied onto another chip. So:
+**Chip authentication proves the chip itself is the original, not a copy.** Passive authentication proves the **data** is genuine, but signed data can be copied onto another chip. Two mechanisms close that gap:
 
 - **Active authentication (AA):** the chip signs a random challenge with a private key that can't be read out, matching the public key in DG15.
 - **Chip authentication (CA):** a key agreement using DG14 that also sets up stronger session encryption.
@@ -53,7 +54,7 @@ Either one proves the chip holds a private key that never leaves it, so a clone 
 
 ## What are the practical limits?
 
-- **Device support:** NFC is standard on iPhones and most Android phones, but some users' phones lack it.
+- **Device support:** no special reader is needed. Android phones with NFC can read passport chips, and iPhones can too since iOS 13 opened Core NFC to the ISO 7816 chips passports use. Some users' phones still lack NFC, so keep a fallback.
 - **User experience:** users must hold the passport against the right spot on the phone for several seconds. Clear guidance matters as much as the cryptography.
 - **Certificate coverage:** you need trusted CSCA certificates for every country you accept, and not every country publishes to the ICAO PKD.
 - **It proves the document, not the person.** You still need a [face match](/blog/face-match-threshold-far-frr/) and [liveness](/blog/face-liveness-detection-explained/) to prove the holder is the person on the chip.

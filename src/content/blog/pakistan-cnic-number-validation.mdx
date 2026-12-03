@@ -8,6 +8,8 @@ tags: [KYC, Python, OCR, Identity Verification]
 
 A Pakistani **CNIC number** has **13 digits**, written `12345-1234567-1`: a five-digit **locality code**, a seven-digit **serial**, and a final digit. By widely documented convention the **first digit is the region** (3 is Punjab, 4 is Sindh, and so on) and the **last digit encodes gender**, odd for male and even for female. What it **doesn't** have is a check digit: unlike a [passport's MRZ](/blog/passport-mrz-check-digits/), a mistyped CNIC number can't be detected from the number alone. So format validation catches badly formed input, and **only a verification against NADRA's records** proves the number belongs to the person. Here's a tested Python validator and what it should and shouldn't decide.
 
+_Just want to check a number's format? Use the [CNIC number checker](/tools/cnic-validator/); it runs in your browser and sends nothing._
+
 ## What do the 13 digits mean?
 
 | Part          | Digits | Example   | Meaning                                            |

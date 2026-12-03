@@ -267,6 +267,7 @@ export const topics: Topic[] = [
     intro: [
       "Retrieval-augmented generation answers questions from your own documents by finding the relevant passages and giving them to the model. Most RAG failures are retrieval failures: the right passage was never found, was split in the wrong place, or was crowded out by duplicates.",
       "These articles cover retrieval end to end, from how embeddings work to measuring whether retrieval actually improved.",
+      "If you're new to it, read them in order: embeddings and similarity metrics first, then chunking, then keyword and hybrid search, and finish with evaluation, because every earlier choice (chunk size, top-k, adding BM25) should be judged by the retrieval metrics, not by eye.",
     ],
     sections: [
       {
@@ -298,6 +299,21 @@ export const topics: Topic[] = [
         question: "What is reciprocal rank fusion?",
         answer:
           "A way to merge ranked lists from different retrievers using only ranks: each document scores 1 / (k + rank) in each list, the scores are added, and k = 60 is the usual default. It needs no score normalisation or training.",
+      },
+      {
+        question: "Should I use cosine similarity, dot product or Euclidean distance?",
+        answer:
+          "It matters less than whether your embeddings are normalised to length 1. On normalised vectors all three return the same ranking, so use whichever your database is fastest at. On unnormalised vectors they disagree: in a test on 10,000 vectors, dot product shared 5 of cosine's top 10 and Euclidean distance shared 1.",
+      },
+      {
+        question: "How should I chunk documents for RAG?",
+        answer:
+          "Split by the document's structure first (headings, then paragraphs up to a size limit), keep the section heading in every chunk, and use fixed-size chunks with overlap only for text without structure. Pick the size by measuring recall@k on your own questions rather than copying a default.",
+      },
+      {
+        question: "What is the difference between FTS5 and BM25?",
+        answer:
+          "FTS5 is SQLite's full-text index; BM25 is the ranking formula it uses to score matches, available as the bm25() function and the rank column. Scores are negative and lower is better.",
       },
       {
         question: "How do you evaluate RAG retrieval?",

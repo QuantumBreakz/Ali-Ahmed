@@ -13,6 +13,8 @@ video:
 
 The **machine-readable zone (MRZ)** is the block of uppercase letters, digits and `<` chevrons at the bottom of a passport data page. It repeats the key fields in a fixed format defined by **ICAO Document 9303**, and it carries **check digits**: each important field is followed by one digit computed from it with weights **7, 3, 1**. A KYC pipeline uses them to catch OCR mistakes and some tampering. If a single character in the document number is misread, its check digit almost always stops matching. Here's how the algorithm works, with tested Python.
 
+_Just want to check an MRZ? Paste it into the [MRZ checker](/tools/mrz-checker/), which validates every check digit in your browser._
+
 ## What does an MRZ look like?
 
 A passport (format **TD3**) has two lines of 44 characters. This is ICAO's own specimen, for the fictional state "Utopia":

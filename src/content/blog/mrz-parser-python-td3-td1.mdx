@@ -8,6 +8,8 @@ tags: [KYC, OCR, Python, Identity Verification]
 
 A passport's **machine-readable zone (MRZ)** packs the data page into fixed-width lines: **TD3** (passports) uses **2 lines of 44 characters**, **TD1** (ID cards) uses **3 lines of 30**. Every field sits at a fixed position, and `<` fills unused space. Parsing is slicing: the **document type** and **issuing state** at the start of line 1, the **name** as `SURNAME<<GIVEN<NAMES`, then on line 2 the **document number, nationality, birth date, sex, expiry date and optional data**, each important one followed by a **check digit**, with a final **composite** check digit over several fields. Below is a tested parser for both layouts. One limit to know: the MRZ alphabet is only `A–Z`, `0–9` and `<`, so names lose their apostrophes, hyphens and accents, and `O'NEILL` comes back as `O NEILL`.
 
+_Just want to check an MRZ? Paste it into the [MRZ checker](/tools/mrz-checker/), which validates every check digit in your browser._
+
 ![The ICAO specimen passport MRZ split into its fields: line 1 holds document type P, issuing state UTO and the name ERIKSSON, ANNA MARIA; line 2 holds document number L898902C3 with check digit 6, nationality UTO, birth date 740812 with check 2, sex F, expiry 120415 with check 9, optional data ZE184226B with check 1, and the composite check digit 0.](/figures/mrz-fields.webp)
 
 _The TD3 specimen from ICAO Doc 9303, field by field._
