@@ -60,6 +60,7 @@ export const topics: Topic[] = [
           "passport-ocr-vs-nfc-chip-verification",
           "pakistan-cnic-number-validation",
           "luhn-iban-check-digits",
+          "bank-routing-number-checksum",
         ],
       },
       {
@@ -99,6 +100,11 @@ export const topics: Topic[] = [
         question: "Does a Pakistani CNIC number have a check digit?",
         answer:
           "No. A CNIC is 13 digits (12345-1234567-1): a locality code whose first digit is the region, a serial, and a final digit that is odd for men and even for women. Format checks catch malformed input, but only verification against NADRA's records confirms the number belongs to the person.",
+      },
+      {
+        question: "Do bank account numbers have a checksum?",
+        answer:
+          "Some do. US routing numbers have a 3-7-1 check digit, IBANs use mod 97 and Mexican CLABEs use 3-7-1, but most domestic account numbers, including US ones, have no public check digit. A passing check digit only means no typo was detected; only the bank can confirm the account exists.",
       },
       {
         question: "How do you choose a face match threshold?",
@@ -145,6 +151,7 @@ export const topics: Topic[] = [
           "llm-rate-limiter-token-bucket-nodejs",
           "limit-concurrent-promises-nodejs",
           "asyncio-semaphore-timeout-concurrency",
+          "asyncio-gather-timeout-partial-results",
           "llm-structured-output-validation",
           "llm-context-window-trimming",
         ],
@@ -184,6 +191,11 @@ export const topics: Topic[] = [
         question: "How do you stay under an LLM provider's rate limits?",
         answer:
           "Providers usually limit both requests per minute and tokens per minute. A client-side token bucket for each, reserving an estimated token count before the call and correcting it with the real usage afterwards, avoids most 429s. Cap concurrency separately, and keep retries behind the limiter.",
+      },
+      {
+        question: "How do you put one timeout on asyncio.gather without losing finished results?",
+        answer:
+          "Don't wrap gather in wait_for: when the deadline hits it cancels the whole gather and every result is lost. Create the tasks, call asyncio.wait(tasks, timeout=...), cancel and await the pending ones, and read results from the finished tasks. as_completed with a timeout raises at the deadline but leaves the slow tasks running.",
       },
       {
         question: "What is an LLM gateway?",

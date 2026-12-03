@@ -9,10 +9,10 @@ const jsonLd = [
   {
     "@type": "WebApplication",
     "@id": `${url}#app`,
-    name: "IBAN and card number checker",
+    name: "IBAN, routing number and card number checker",
     url,
     description:
-      "Validate an IBAN with the ISO 7064 mod-97 check and the country's length, or a payment card number with the Luhn check. Runs in your browser.",
+      "Validate an IBAN with the ISO 7064 mod-97 check and the country's length, a US ABA routing number or Mexican CLABE with the 3-7-1 check, or a payment card number with the Luhn check. Runs in your browser.",
     applicationCategory: "DeveloperApplication",
     operatingSystem: "Any",
     isAccessibleForFree: true,
@@ -22,26 +22,28 @@ const jsonLd = [
 ---
 
 <BaseLayout
-  title="IBAN and card number checker: mod-97 and Luhn"
-  description="Check an IBAN's mod-97 check digits and length for its country, or a card number's Luhn check digit, and see why a number fails. Runs in your browser; nothing is sent anywhere."
+  title="IBAN, routing number and card checker: mod-97, ABA, Luhn"
+  description="Check an IBAN's mod-97 check digits and length, a US routing number or Mexican CLABE's 3-7-1 check digit, or a card number's Luhn check digit, and see why a number fails. Runs in your browser."
   pageClass="page--tool"
   footerVariant="compact"
   jsonLd={jsonLd}
 >
   <PageHero
-    title="IBAN and card number checker"
-    lead="Paste an IBAN or a card number. The check digits are recalculated in your browser; nothing is sent or stored."
+    title="IBAN, routing number and card checker"
+    lead="Paste an IBAN, a US routing number, a CLABE or a card number. The check digits are recalculated in your browser; nothing is sent or stored."
   />
 
   <section class="tool" aria-labelledby="num-label">
-    <label id="num-label" for="num-input">IBAN or card number</label>
+    <label id="num-label" for="num-input">IBAN, routing number, CLABE or card number</label>
     <input id="num-input" type="text" autocomplete="off" spellcheck="false" aria-describedby="num-hint" />
     <p id="num-hint" class="tool__hint">
-      An IBAN starts with a country code, like PK36 SCBL 0000 0011 2345 6702. A card number is 12 to 19 digits. Spaces and dashes are ignored.
+      An IBAN starts with a country code, like PK36 SCBL 0000 0011 2345 6702. A US routing number is 9 digits, a Mexican CLABE 18, and a card number
+      12 to 19. Spaces and dashes are ignored.
     </p>
     <div class="tool__actions">
       <button type="button" id="num-check" class="tool__primary">Check</button>
       <button type="button" class="tool__sample" data-sample="PK36SCBL0000001123456702">Try an example IBAN</button>
+      <button type="button" class="tool__sample" data-sample="021000021">Try a routing number</button>
       <button type="button" class="tool__sample" data-sample="4111 1111 1111 1111">Try a test card number</button>
     </div>
     <div id="num-result" class="tool__result" aria-live="polite"></div>
@@ -55,6 +57,10 @@ const jsonLd = [
       the UAE. The mod-97 check catches every single wrong character and every swap of two adjacent ones.
     </p>
     <p>
+      <strong>US routing numbers and Mexican CLABEs:</strong> each digit is multiplied by 3, 7, 1, 3, 7, 1 and so on, and the total must be a multiple of
+      10. It catches every single wrong digit, but misses an adjacent swap of two digits that differ by 5, such as 0 and 5.
+    </p>
+    <p>
       <strong>Card numbers:</strong> the Luhn check doubles every second digit from the right, subtracts 9 from any result over 9, and requires the total
       to be a multiple of 10. It catches a single wrong digit and most adjacent swaps. The first digits identify the network.
     </p>
@@ -65,6 +71,7 @@ const jsonLd = [
     <h2>Learn more</h2>
     <ul>
       <li><a href="/blog/luhn-iban-check-digits/">Luhn and IBAN check digits explained, with Python code</a></li>
+      <li><a href="/blog/bank-routing-number-checksum/">Routing number and account number check digits</a>: which bank numbers have one</li>
       <li><a href="/tools/mrz-checker/">MRZ checker</a> for passports and ID cards</li>
       <li><a href="/tools/cnic-validator/">CNIC number checker</a> for Pakistani identity card numbers</li>
     </ul>
@@ -75,7 +82,7 @@ const jsonLd = [
 </BaseLayout>
 
 <script>
-  import { checkCard, checkIban } from "../../lib/idchecks";
+  import { abaOk, checkCard, checkIban, clabeOk } from "../../lib/idchecks";
 
   const input = document.querySelector<HTMLInputElement>("#num-input")!;
   const out = document.querySelector<HTMLDivElement>("#num-result")!;
@@ -107,6 +114,21 @@ const jsonLd = [
           ["Country", r.country],
           ["Length", `${r.iban.replace(/ /g, "").length}${r.expectedLength ? ` (expected ${r.expectedLength})` : " (15 to 34 allowed)"}`],
           ["Mod-97 check", r.checksumOk ? "Pass" : "Fail"],
+        ]);
+      } else if (/^\d{9}$/.test(value.replace(/[\s-]/g, ""))) {
+        const ok = abaOk(value);
+        show(ok ? "Valid US routing number: the 3-7-1 check digit is right." : "Not valid: the 3-7-1 check digit doesn't match.", ok, [
+          ["Routing number", value.replace(/[\s-]/g, "")],
+          ["Federal Reserve prefix", value.replace(/[\s-]/g, "").slice(0, 2)],
+          ["3-7-1 check", ok ? "Pass" : "Fail"],
+        ]);
+      } else if (clabeOk(value)) {
+        const d = value.replace(/[\s-]/g, "");
+        show("Valid CLABE: the 3-7-1 check digit is right.", true, [
+          ["CLABE", d],
+          ["Bank code", d.slice(0, 3)],
+          ["Branch (plaza) code", d.slice(3, 6)],
+          ["Account number", d.slice(6, 17)],
         ]);
       } else {
         const r = checkCard(value);

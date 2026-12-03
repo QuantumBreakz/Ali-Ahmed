@@ -70,7 +70,7 @@ This matters most when the timeout is your signal that a provider is slow. With 
 - **The timeout** should cover your slowest normal call. For streaming LLM responses, a time-to-first-token timeout is more useful than a total one.
 - **Retries** go inside `worker`, so a retried call keeps its slot. Use [backoff with jitter](/blog/llm-api-retries-backoff-fallbacks/), and don't retry timeouts on requests that change state unless they're idempotent.
 
-The same pattern in JavaScript is [a 15-line promise pool](/blog/limit-concurrent-promises-nodejs/).
+The same pattern in JavaScript is [a 15-line promise pool](/blog/limit-concurrent-promises-nodejs/). If the whole batch also needs one deadline, see [asyncio.gather with a timeout](/blog/asyncio-gather-timeout-partial-results/): wrapping `gather` in `wait_for` throws away the results that did finish.
 
 ## Summary
 

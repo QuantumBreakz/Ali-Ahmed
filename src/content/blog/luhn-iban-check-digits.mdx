@@ -49,6 +49,8 @@ luhn_valid("1909")  # also True: the 09 -> 90 swap goes unnoticed
 
 It also can't catch a completely wrong but valid-looking number. One in ten random numbers passes.
 
+US routing numbers and Mexican CLABEs use a different scheme, weights 3-7-1, which misses more swaps than Luhn does. And most domestic account numbers have no check digit at all: see [which bank numbers have a checksum](/blog/bank-routing-number-checksum/).
+
 ## How does IBAN validation work?
 
 An IBAN is a two-letter country code, two check digits, then the national account number (the BBAN). The check is the mod 97-10 scheme from ISO 7064:
@@ -100,4 +102,4 @@ In [KYC and KYB onboarding](/blog/kyc-vs-aml-vs-kyb/), bank details often come f
 
 Related: [parsing MRZ dates correctly](/blog/mrz-date-century-expiry/) and [fuzzy name matching for sanctions screening](/blog/sanctions-name-screening-fuzzy-matching/).
 
-To check an IBAN or a test card number without code, use the [IBAN and card number checker](/tools/iban-checker/); it runs in your browser.
+To check an IBAN or a test card number without code, use the [IBAN, routing number and card checker](/tools/iban-checker/); it runs in your browser.

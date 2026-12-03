@@ -65,6 +65,8 @@ def check_digit(field: str) -> int:
 
 For the specimen, `check_digit("L898902C3")` returns 6, `check_digit("740812")` returns 2, and `check_digit("120415")` returns 9, matching the printed digits.
 
+The 7-3-1 weights catch every single wrong digit, but not a swap of two neighbouring digits that are 5 apart, such as 0 and 5. US routing numbers use the same weights in a different order and share that gap; [routing number checksums](/blog/bank-routing-number-checksum/) measures it.
+
 ## What is the composite check digit?
 
 The last digit of a TD3 line covers **several fields at once**: the document number with its check digit (positions 1–10), the date of birth with its digit (14–20), and the expiry date, optional data and their digits (22–43), joined together:

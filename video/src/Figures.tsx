@@ -4296,6 +4296,87 @@ export function FigRetireStatus() {
   );
 }
 
+/* Gather with a deadline ------------------------------------------------------------------------------- */
+export function FigGatherDeadline() {
+  const rows: [string, string, string, boolean][] = [
+    ["wait_for(gather(*coros), 0.2)", "none: TimeoutError", "cancelled", false],
+    ["timeout(0.2) around gather(*tasks)", "3 of 5, read from the tasks", "cancelled", true],
+    ["as_completed(tasks, timeout=0.2)", "3 of 5", "still running; both finished later", false],
+    ["wait(tasks, timeout=0.2), then cancel", "3 of 5, TimeoutError in place", "cancelled", true],
+  ];
+  const cell = { padding: "22px 0", borderTop: `1px solid ${color.line}` };
+  return (
+    <Frame kicker="Python asyncio · 5 tasks of 20–500 ms, 200 ms deadline" title="A deadline for the whole batch, without losing what finished">
+      <div style={{ display: "grid", gridTemplateColumns: "580px 450px 1fr", fontFamily: sans, columnGap: 32 }}>
+        {["Pattern", "Results you keep", "The 2 slow tasks"].map((h) => (
+          <div key={h} style={{ fontSize: 22, color: color.faint, fontFamily: mono, textTransform: "uppercase", letterSpacing: 2, paddingBottom: 12 }}>
+            {h}
+          </div>
+        ))}
+        {rows.map(([pattern, kept, slow, good]) => (
+          <div key={pattern} style={{ display: "contents" }}>
+            <div style={{ ...cell, fontSize: 23, fontFamily: mono, color: color.ink }}>{pattern}</div>
+            <div style={{ ...cell, fontSize: 27, color: kept.startsWith("none") ? color.warm : color.accent }}>{kept}</div>
+            <div style={{ ...cell, fontSize: 27, color: good ? color.muted : color.warm }}>{slow}</div>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  );
+}
+
+/* Routing number 3-7-1 check --------------------------------------------------------------------------- */
+export function FigRoutingChecksum() {
+  const digits = "021000021".split("").map(Number);
+  const w = [3, 7, 1, 3, 7, 1, 3, 7, 1];
+  const box = (text: string | number, tone: string, big = false) => (
+    <div
+      style={{
+        width: 118,
+        textAlign: "center",
+        fontFamily: mono,
+        fontSize: big ? 52 : 36,
+        color: tone,
+        padding: "10px 0",
+      }}
+    >
+      {text}
+    </div>
+  );
+  const label = (t: string) => <div style={{ width: 170, fontFamily: sans, fontSize: 24, color: color.muted, alignSelf: "center" }}>{t}</div>;
+  return (
+    <Frame kicker="US ABA routing number 021000021" title="Weights 3, 7, 1; the total must end in 0">
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ display: "flex" }}>
+          {label("digit")}
+          {digits.map((d, i) => (
+            <div key={i}>{box(d, color.ink, true)}</div>
+          ))}
+        </div>
+        <div style={{ display: "flex" }}>
+          {label("× weight")}
+          {w.map((x, i) => (
+            <div key={i}>{box(x, color.faint)}</div>
+          ))}
+        </div>
+        <div style={{ display: "flex", borderTop: `2px solid ${color.line}` }}>
+          {label("= product")}
+          {digits.map((d, i) => (
+            <div key={i}>{box(d * w[i], d * w[i] ? color.accent : color.faint)}</div>
+          ))}
+        </div>
+        <div style={{ marginTop: 26, fontFamily: sans, fontSize: 32, color: color.ink }}>
+          0 + 14 + 1 + 0 + 0 + 0 + 0 + 14 + 1 = <span style={{ color: color.accent }}>30, a multiple of 10: valid</span>
+        </div>
+        <div style={{ marginTop: 26, fontFamily: sans, fontSize: 26, color: color.muted, lineHeight: 1.5 }}>
+          Tested on 2,000 random valid numbers: <span style={{ color: color.accent }}>every single wrong digit caught</span> (162,000 of 162,000);{" "}
+          <span style={{ color: color.warm }}>88.7% of adjacent swaps caught</span>. The misses are swaps of digits 5 apart, like 0 and 5.
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
 export const figures = [
   { id: "fig-passport-ocr-vs-nfc", component: FigOcrVsNfc },
   { id: "fig-kyc-data-retention", component: FigKycRetention },
@@ -4378,4 +4459,6 @@ export const figures = [
   { id: "fig-migration-history", component: FigMigrationHistory },
   { id: "fig-rls-delete", component: FigRlsDelete },
   { id: "fig-retire-status", component: FigRetireStatus },
+  { id: "fig-gather-deadline", component: FigGatherDeadline },
+  { id: "fig-routing-checksum", component: FigRoutingChecksum },
 ] as const;

@@ -117,6 +117,22 @@ function network(d: string): string {
   return "unknown network";
 }
 
+// Weights 3, 7, 1 repeating; the weighted sum of all digits must be a multiple of 10. Used by US ABA routing numbers (9 digits)
+// and Mexican CLABE account numbers (18 digits).
+const weighted371Ok = (d: string) => [...d].reduce((s, c, i) => s + Number(c) * [3, 7, 1][i % 3], 0) % 10 === 0;
+
+/** US ABA routing number: 9 digits with a 3-7-1 check digit. */
+export function abaOk(raw: string): boolean {
+  const d = raw.replace(/[\s-]/g, "");
+  return /^\d{9}$/.test(d) && weighted371Ok(d);
+}
+
+/** Mexican CLABE: 18 digits with a 3-7-1 check digit (the 18th digit falls on weight 1). */
+export function clabeOk(raw: string): boolean {
+  const d = raw.replace(/[\s-]/g, "");
+  return /^\d{18}$/.test(d) && weighted371Ok(d);
+}
+
 /** Luhn check for a payment card number. A pass means no typo was detected, not that the card exists. */
 export function checkCard(raw: string): CardResult {
   const d = raw.replace(/[\s-]/g, "");
