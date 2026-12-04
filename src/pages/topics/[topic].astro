@@ -1,4 +1,5 @@
 ---
+import { fitSnippet } from "../../lib/snippet";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageHero from "../../components/PageHero.astro";
 import TopicPostList from "../../components/TopicPostList.astro";
@@ -60,7 +61,7 @@ const jsonLd = [
 ];
 ---
 
-<BaseLayout title={topic.title} description={topic.description} pageClass="page--topics" jsonLd={jsonLd}>
+<BaseLayout title={topic.title} description={fitSnippet(topic.description)} pageClass="page--topics" jsonLd={jsonLd}>
   <PageHero title={topic.title} lead={`${allPosts.length} articles, in reading order.`} />
 
   <div class="topic">

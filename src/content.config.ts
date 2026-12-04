@@ -46,6 +46,8 @@ const blogSchema = z
     // Shorter <title> for search results when the headline is too long (the page keeps `title` as its h1).
     seoTitle: z.string().min(1).max(58).optional(),
     description: z.string().min(1),
+    // Search-result snippet (meta and og:description). Google cuts snippets at about 155 characters, so the answer goes first.
+    metaDescription: z.string().min(70).max(160).optional(),
     attribution: z.boolean().default(true),
     slug: z
       .string()

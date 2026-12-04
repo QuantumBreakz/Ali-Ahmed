@@ -20,6 +20,7 @@ interface Props {
   title: string;
   seoTitle?: string;
   description: string;
+  metaDescription?: string;
   toc?: TOCItemType[];
   date?: string;
   dateLabel?: string;
@@ -35,6 +36,7 @@ const {
   title,
   seoTitle,
   description,
+  metaDescription,
   article = false,
   draftPreview = false,
   jsonLd,
@@ -61,7 +63,7 @@ if (!documentTitle) throw new Error(`Title over 70 characters needs a seoTitle: 
     {page.markdownUrl && <link rel="alternate" type="text/markdown" href={new URL(page.markdownUrl, site.url)} title="Markdown version" />}
     <PageMetadata
       title={documentTitle}
-      description={description}
+      description={metaDescription ?? description}
       canonical={new URL(Astro.url.pathname, draftPreview ? Astro.url.origin : site.url)}
       type={article ? "article" : "website"}
       robots={draftPreview ? "noindex, nofollow" : !article && !entries.length ? "noindex, follow" : undefined}

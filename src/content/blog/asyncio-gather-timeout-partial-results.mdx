@@ -2,6 +2,7 @@
 title: "asyncio.gather with a timeout: a deadline for the whole batch without losing the results that finished"
 seoTitle: "Python asyncio.gather timeout, keeping partial results"
 description: "Wrapping asyncio.gather in wait_for throws away every result when the deadline hits. Four ways to put one timeout on a batch of tasks, tested on Python 3.13: which keep the finished results, which cancel the slow tasks, and why as_completed(timeout=) leaves them running in the background."
+metaDescription: "Put one timeout on asyncio.gather without losing finished results: wait_for throws them all away. Use asyncio.wait and cancel the rest. Tested on Python 3.13."
 publishedAt: 2026-12-03
 tags: [Python, AI Engineering, Reliability]
 ---

@@ -2,6 +2,7 @@
 title: "Request IDs in Node.js logs with AsyncLocalStorage: trace one request through every await"
 seoTitle: "Request IDs in Node.js logs with AsyncLocalStorage"
 description: "Concurrent requests interleave their log lines. How AsyncLocalStorage attaches a request ID to every log line without passing it through each function, forwards it to downstream services, and rejects unsafe incoming IDs. Tested with 20 concurrent requests on Node.js."
+metaDescription: "Put a request ID on every Node.js log line with AsyncLocalStorage: no argument passing, works across await, validated at the edge, forwarded downstream."
 publishedAt: 2026-11-19
 tags: [Node.js, Monitoring, Distributed Systems, AI Engineering]
 ---
