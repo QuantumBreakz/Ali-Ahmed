@@ -42,6 +42,9 @@ export const site = {
     "https://dev.to/quantumbreakz",
     "https://medium.com/@ali.ahmed.work.dev",
     "https://aliahmed-ai.blogspot.com/",
+    "https://quantumbreakz.hashnode.dev/",
+    "https://app.daily.dev/quantumbreakz",
+    "https://peerlist.io/aliahmed1012",
   ],
   knowsAbout: [
     "Artificial intelligence",
