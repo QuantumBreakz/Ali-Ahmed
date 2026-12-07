@@ -66,7 +66,7 @@ age_on(date(2008, 11, 18), today)  # 18: today
 For onboarding, check both:
 
 - **Expired document:** `expiry_date(...) < today`. Some regulators and businesses also reject documents that expire within a short window.
-- **Minimum age:** `age_on(birth_date(...), today) >= 18` (or your market's age).
+- **Minimum age:** `age_on(birth_date(...), today) >= 18` (or your market's age). Use "today" in the user's time zone, and decide how 29 February birthdays count: [calculating age from a date of birth](/blog/calculate-age-from-date-of-birth-python/) tests both, and the day-count shortcuts that fail on birthdays.
 
 Return the specific reason ("document expired on 15 April 2012") rather than a bare rejection. A reason someone can act on saves a support ticket, as covered in [how KYC identity verification works](/blog/how-kyc-identity-verification-works/).
 

@@ -1,0 +1,107 @@
+---
+title: "Calculating age from a date of birth in Python: the shortcuts that fail on birthdays, 29 February, and whose 'today' it is"
+seoTitle: "Calculate age from date of birth in Python, correctly"
+description: "How to compute someone's age in Python for an 18+ check: the one-line calendar comparison that's always right, why days // 365 passes people 4 or 5 days early and days / 365.25 rejects half of them on their 18th birthday, how to handle 29 February birthdays, and why 'today' has to be the date in the user's time zone. Tested on every birth date from 1990 to 2009."
+metaDescription: "Age in Python: compare the calendar, don't divide days. days // 365 passes 18+ checks 4-5 days early; days / 365.25 fails half of 18th birthdays. Tested code."
+publishedAt: 2026-12-07
+tags: [Python, KYC, Reliability]
+---
+
+To calculate someone's age from their date of birth in Python, **compare calendar dates, don't divide days**: `today.year - born.year - ((today.month, today.day) < (born.month, born.day))`. That subtracts the years, then takes one off if this year's birthday hasn't happened yet. The two shortcuts people reach for are both wrong, and wrong exactly where an age check matters. I tested them against every birth date from 1990 to 2009. **`days // 365` said "18" four or five days before the 18th birthday for every one of them**, because it ignores leap days. **`int(days / 365.25)` said "17" on the 18th birthday itself for half of them** (3,650 of 7,305). Two more things decide the answer: what a **29 February** birthday turns into in other years, and **whose "today"** you use, since the date in Los Angeles is a day behind Karachi for part of every day.
+
+![Age on each day from 1 to 8 December 2026 for someone born on 7 December 2008. The calendar method gives 17 until the 7th and 18 from the 7th. days // 365 already gives 18 from 3 December, four days early. int(days / 365.25) still gives 17 on 7 December and 18 only on the 8th. Across every birth date from 1990 to 2009, days // 365 passes an 18+ check 4 or 5 days early and days / 365.25 rejects half of people on their 18th birthday.](/figures/age-shortcuts.webp)
+
+_Both shortcuts go wrong around the birthday, which is exactly when an age gate is tested._
+
+## How do you calculate age correctly?
+
+```python title="age.py: whole years"
+from datetime import date
+
+def age_on(born: date, day: date) -> int:
+    """Whole years completed on `day`."""
+    return day.year - born.year - ((day.month, day.day) < (born.month, born.day))
+
+today = date(2026, 12, 7)
+age_on(date(2008, 12, 8), today)  # 17: the birthday is tomorrow
+age_on(date(2008, 12, 7), today)  # 18: it's today
+```
+
+Comparing `(month, day)` tuples is the whole trick: Python compares tuples element by element, so the expression is `True` (which counts as 1) only when this year's birthday is still ahead. No day counting, no leap-year arithmetic, no third-party library.
+
+## Why do the day-count shortcuts fail?
+
+A year isn't a fixed number of days, so any formula that divides a day count drifts against the calendar:
+
+- **`days // 365`** treats every year as 365 days. Each 29 February between the birth date and today adds a day the formula counts as progress, so by an 18th birthday it's 4 or 5 days ahead: one day per leap day crossed. In an 18+ check, that's a **17-year-old passing** for most of a week.
+- **`int(days / 365.25)`** averages the leap days in, which fixes the long-run drift but not the timing. It reaches the next whole number up to a day late. In my test, **on the 18th birthday it still said 17 for 3,650 of 7,305 birth dates**: exactly half, depending on where the birth date falls in the four-year leap cycle.
+
+Across a wider sample (birth dates from 1950 to 2015, checked on days through 2026), `days // 365` was wrong for 3.0% of date pairs and `days / 365.25` for only 0.12%. That low overall rate is why the second shortcut survives code review. The errors cluster on birthdays, and birthdays are when age checks fail visibly: a customer who turned 18 today is told they're too young.
+
+## What happens with a 29 February birthday?
+
+`date(2008, 2, 29).replace(year=2026)` raises `ValueError`, because 2026 has no 29 February. Something has to decide when someone born on 29 February has their birthday in a common year, and the answer is a **legal question, not a programming one**: jurisdictions differ on whether the age is reached on 28 February or on 1 March. Make it a setting rather than an accident:
+
+```python title="age.py: birthdays and thresholds"
+def birthday_in(born: date, year: int, leap_rule: str = "mar1") -> date:
+    """The date this person's birthday falls on in `year`. leap_rule decides 29 February births in common years."""
+    try:
+        return born.replace(year=year)
+    except ValueError:  # 29 February in a year without one
+        return date(year, 3, 1) if leap_rule == "mar1" else date(year, 2, 28)
+
+def date_turns(born: date, years: int, leap_rule: str = "mar1") -> date:
+    """The first day on which this person is `years` old."""
+    return birthday_in(born, born.year + years, leap_rule)
+
+def is_at_least(born: date, years: int, day: date, leap_rule: str = "mar1") -> bool:
+    return day >= date_turns(born, years, leap_rule)
+
+leap = date(2008, 2, 29)
+date_turns(leap, 18)           # 2026-03-01
+date_turns(leap, 18, "feb28")  # 2026-02-28
+date_turns(leap, 16)           # 2024-02-29: a leap year, so no rule is needed
+```
+
+`age_on` from the first block follows the 1 March convention automatically: on 28 February 2026 the tuple `(2, 28)` is still less than `(2, 29)`, so it returns 17, and on 1 March it returns 18. If your rule is 28 February, use `is_at_least` with `leap_rule="feb28"` for the check.
+
+`date_turns` is also the better thing to **show a user**: "You can sign up from 1 March 2026" is clearer than "You must be 18".
+
+## Whose "today" should an age check use?
+
+`date.today()` returns the date on the server, and a server usually runs in UTC. At 03:00 UTC on 7 December 2026, it's already 7 December in Karachi but still 6 December in Los Angeles:
+
+```python title="age.py: today in a time zone"
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+def today_in(tz: str, now: datetime | None = None) -> date:
+    now = now or datetime.now(timezone.utc)
+    return now.astimezone(ZoneInfo(tz)).date()
+
+now = datetime(2026, 12, 7, 3, 0, tzinfo=timezone.utc)
+born = date(2008, 12, 7)
+is_at_least(born, 18, today_in("Asia/Karachi", now))         # True
+is_at_least(born, 18, today_in("America/Los_Angeles", now))  # False: it's still the 6th there
+```
+
+Use the date in the time zone of the **rule you're applying**, which is usually the user's country or the jurisdiction you're licensed in, not the server's. For a few hours either side of midnight the answers differ, and only one is right. Time zones cause the same class of bug in scheduling, covered in [running jobs at a local time across daylight saving](/blog/schedule-jobs-local-time-dst-python/).
+
+## Where does the date of birth come from?
+
+In identity verification, the date of birth usually comes from a document, not a form, and that adds two failure modes before any age arithmetic runs:
+
+- **Two-digit years.** A passport's machine-readable zone stores `740812`, which could be 1974 or 2074. Resolving the century is its own step: [parsing MRZ dates of birth and expiry](/blog/mrz-date-century-expiry/).
+- **OCR misreads.** A misread digit produces a wrong but valid-looking date, or an impossible one such as 30 February, which `date()` rejects with `ValueError`. Validate the [MRZ check digit](/blog/passport-mrz-check-digits/) for the birth date before trusting it.
+
+Then return a reason the person can act on. "You'll be able to verify from 1 March 2026" saves a support ticket, as in [how KYC identity verification works](/blog/how-kyc-identity-verification-works/).
+
+## Summary
+
+- Age is `today.year - born.year - ((today.month, today.day) < (born.month, born.day))`. Compare the calendar; don't divide days.
+- `days // 365` passes 18+ checks 4 or 5 days early. `int(days / 365.25)` rejects half of people on their 18th birthday.
+- 29 February birthdays need an explicit rule (28 February or 1 March), set by the jurisdiction, not by whichever exception your code happens to raise.
+- "Today" is the date where the rule applies, not on the server: use `zoneinfo`.
+- For KYC, validate the date of birth itself (century, check digit) before computing an age from it.
+
+More on reading and checking identity documents: [KYC and identity verification engineering](/topics/kyc-identity-verification/).

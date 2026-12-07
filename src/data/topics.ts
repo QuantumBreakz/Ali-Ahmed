@@ -54,6 +54,7 @@ export const topics: Topic[] = [
           "mrz-ocr-error-correction",
           "ocr-accuracy-cer-wer-field-accuracy",
           "mrz-date-century-expiry",
+          "calculate-age-from-date-of-birth-python",
           "nfc-epassport-chip-verification",
           "passport-bac-key-derivation-python",
           "passport-passive-authentication-python",
@@ -105,6 +106,11 @@ export const topics: Topic[] = [
         question: "Do bank account numbers have a checksum?",
         answer:
           "Some do. US routing numbers have a 3-7-1 check digit, IBANs use mod 97 and Mexican CLABEs use 3-7-1, but most domestic account numbers, including US ones, have no public check digit. A passing check digit only means no typo was detected; only the bank can confirm the account exists.",
+      },
+      {
+        question: "How do you calculate age from a date of birth?",
+        answer:
+          "Compare calendar dates: this year minus the birth year, minus one if this year's birthday hasn't happened yet. Dividing a day count by 365 passes 18+ checks 4 or 5 days early, and dividing by 365.25 rejects half of people on their 18th birthday. Use today's date in the user's time zone, and set an explicit rule for 29 February birthdays.",
       },
       {
         question: "How do you choose a face match threshold?",

@@ -85,4 +85,6 @@ Both cases are assertions in the test file, along with the table above.
 
 Related: [error budgets and burn-rate alerts](/blog/slo-error-budget-burn-rate/). If you schedule planned maintenance windows in local time, compute them the same way, or a window can shift by an hour across a DST change.
 
+The same "whose today?" question decides age checks: someone turns 18 at midnight where they live, not where the server is. See [calculating age from a date of birth](/blog/calculate-age-from-date-of-birth-python/).
+
 To test date rules like these, pass the clock in rather than faking the system time: [two test assumptions that broke on a real database](/blog/fake-clock-shared-database-tests/).

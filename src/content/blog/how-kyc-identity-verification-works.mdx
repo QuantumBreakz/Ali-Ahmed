@@ -33,7 +33,7 @@ Text recognition reads the fields: name, document number, dates, nationality. Tw
 - **Many scripts.** Arabic and Urdu, Cyrillic, Thai, Devanagari and Chinese each fail differently. Urdu's Nastaliq style, for example, has no straight baseline. See [why OCR struggles with Arabic, Urdu and other non-Latin scripts](/blog/ocr-non-latin-scripts-arabic-urdu/).
 - **Cross-checks.** Passports and many ID cards carry a **machine-readable zone (MRZ)** with built-in check digits, so the system can verify that what it read is internally consistent. See [how passport MRZ check digits work, with code](/blog/passport-mrz-check-digits/).
 
-When the visible text and the MRZ disagree, that's either an OCR error or a tampered document, and both deserve a closer look.
+When the visible text and the MRZ disagree, that's either an OCR error or a tampered document, and both deserve a closer look. Once the date of birth is trusted, the age check itself has traps of its own: [calculating age from a date of birth](/blog/calculate-age-from-date-of-birth-python/).
 
 ## Step 4: Check that the document is genuine
 

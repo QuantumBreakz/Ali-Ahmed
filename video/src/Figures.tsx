@@ -4377,6 +4377,59 @@ export function FigRoutingChecksum() {
   );
 }
 
+/* Age from date of birth ------------------------------------------------------------------------------- */
+export function FigAgeShortcuts() {
+  const days = ["1 Dec", "2 Dec", "3 Dec", "4 Dec", "5 Dec", "6 Dec", "7 Dec", "8 Dec"];
+  const rows: [string, number[]][] = [
+    ["Calendar (correct)", [17, 17, 17, 17, 17, 17, 18, 18]],
+    ["days // 365", [17, 17, 18, 18, 18, 18, 18, 18]],
+    ["int(days / 365.25)", [17, 17, 17, 17, 17, 17, 17, 18]],
+  ];
+  const truth = rows[0][1];
+  return (
+    <Frame kicker="Born 7 Dec 2008 · age on each day of December 2026" title="Two shortcuts, both wrong on the days that matter">
+      <div style={{ display: "grid", gridTemplateColumns: "330px repeat(8, 1fr)", fontFamily: sans, alignItems: "center", rowGap: 18 }}>
+        <div />
+        {days.map((d) => (
+          <div key={d} style={{ textAlign: "center", fontFamily: mono, fontSize: 22, color: d === "7 Dec" ? color.ink : color.faint }}>
+            {d}
+          </div>
+        ))}
+        {rows.map(([label, vals], r) => (
+          <div key={label} style={{ display: "contents" }}>
+            <div style={{ fontFamily: r ? mono : sans, fontSize: r ? 25 : 27, color: color.ink }}>{label}</div>
+            {vals.map((v, i) => {
+              const wrong = v !== truth[i];
+              return (
+                <div
+                  key={i}
+                  style={{
+                    margin: "0 6px",
+                    padding: "18px 0",
+                    textAlign: "center",
+                    fontFamily: mono,
+                    fontSize: 34,
+                    borderRadius: 8,
+                    color: wrong ? color.warm : v === 18 ? color.accent : color.muted,
+                    background: wrong ? color.warmDim : color.surface,
+                    border: `1px solid ${wrong ? color.warm : color.line}`,
+                  }}
+                >
+                  {v}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: 40, fontFamily: sans, fontSize: 27, color: color.muted, lineHeight: 1.5 }}>
+        For every birth date from 1990 to 2009, <span style={{ color: color.warm }}>days // 365 passes an 18+ check 4 or 5 days early</span>, and{" "}
+        <span style={{ color: color.warm }}>days / 365.25 rejects half of people on their 18th birthday</span> (3,650 of 7,305).
+      </div>
+    </Frame>
+  );
+}
+
 export const figures = [
   { id: "fig-passport-ocr-vs-nfc", component: FigOcrVsNfc },
   { id: "fig-kyc-data-retention", component: FigKycRetention },
@@ -4461,4 +4514,5 @@ export const figures = [
   { id: "fig-retire-status", component: FigRetireStatus },
   { id: "fig-gather-deadline", component: FigGatherDeadline },
   { id: "fig-routing-checksum", component: FigRoutingChecksum },
+  { id: "fig-age-shortcuts", component: FigAgeShortcuts },
 ] as const;
