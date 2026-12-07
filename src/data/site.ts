@@ -46,6 +46,8 @@ export const site = {
     "https://app.daily.dev/quantumbreakz",
     "https://peerlist.io/aliahmed1012",
     "https://huggingface.co/quantumbreakz",
+    "https://www.kaggle.com/quantumbreakz",
+    "https://www.producthunt.com/@ali_ahmed99",
   ],
   knowsAbout: [
     "Artificial intelligence",
