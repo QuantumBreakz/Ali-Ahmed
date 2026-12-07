@@ -4,7 +4,7 @@ seoTitle: "Verifying JWTs in Node.js: alg none, aud and exp"
 description: "The JWT checks that get skipped and the attacks they allow: trusting the token's alg header, comparing signatures with ===, forgetting the audience, and missing exp. A small tested HS256 verifier with node:crypto that shows each check, and why production code should still use a maintained library."
 publishedAt: 2026-11-19
 updatedAt: 2026-11-27
-tags: [Security, Node.js, OAuth, AI Engineering]
+tags: [Security, Node.js, AI Engineering]
 ---
 
 A JWT is three base64url parts, `header.payload.signature`, and **decoding it proves nothing**: anyone can write a payload. Verification means **checking the signature with an algorithm you chose, not the one the token names**, then checking the claims: **`exp`** (with a small clock skew allowance), **`iss`**, and above all **`aud`**, so a token issued for one service can't be replayed against another. Below is a deliberately small HS256 verifier using only `node:crypto`, with a test for each attack. It's here to show what the checks are. In production, use a maintained library such as `jose` and set the same options explicitly.

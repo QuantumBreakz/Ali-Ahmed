@@ -3,7 +3,7 @@ title: "Labels vs annotations: how one YAML indent made Prometheus scrape Pyrosc
 seoTitle: "Labels vs annotations: Prometheus scraped twice"
 description: "A Helm refactor moved prometheus.io/service-monitor from labels to annotations, so the ServiceMonitor stopped excluding Pyroscope's headless service and metrics were duplicated."
 publishedAt: 2026-11-05
-tags: [Kubernetes, Prometheus, Helm, Open Source]
+tags: [Kubernetes, Monitoring, Open Source]
 ---
 
 A Prometheus `ServiceMonitor` selects Services by **labels**. It never looks at **annotations**. In Grafana Pyroscope's Helm chart, a refactor nested `prometheus.io/service-monitor: "false"` under `annotations` instead of `labels` on the headless Service, so the exclusion silently stopped working. Prometheus scraped every pod twice, as `job="pyroscope"` and `job="pyroscope-headless"`. My fix, [grafana/pyroscope#5377](https://github.com/grafana/pyroscope/pull/5377) (in review), moves the key back under `metadata.labels`.

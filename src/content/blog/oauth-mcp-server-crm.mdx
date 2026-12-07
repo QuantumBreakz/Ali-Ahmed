@@ -3,7 +3,7 @@ title: "How to build a secure MCP server with OAuth 2.1: lessons from a CRM conn
 seoTitle: "Build a secure MCP server with OAuth 2.1"
 description: "How I let Claude and other AI clients read a CRM safely: OAuth 2.1 with PKCE, single-use codes, row-level security as the only authorization, and read-only tools."
 publishedAt: 2026-11-05
-tags: [AI Engineering, MCP, OAuth, Security]
+tags: [AI Engineering, MCP, Security]
 ---
 
 To let an AI assistant work with real business data over the **Model Context Protocol (MCP)**, the server needs two things done properly: **authentication** (OAuth 2.1 with PKCE, so the AI client never sees a password) and **authorization** (so the assistant can see exactly what the signed-in person can see, and nothing more). For the Nitspot CRM connector I built, the most useful decision was to make the OAuth access token a _real user session_, which meant the database's row-level security did all the authorization.

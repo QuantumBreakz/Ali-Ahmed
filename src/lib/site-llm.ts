@@ -1,3 +1,5 @@
+import { tagPages } from "../data/tags";
+import { tagPagePath } from "./blog-tags";
 import {
   about,
   communityLeadership,
@@ -86,6 +88,13 @@ export async function getSiteLLMsIndex(): Promise<string> {
   ];
 
   lines.push("", "## Topic guides", "", ...topics.map((topic) => link(topic.title, absoluteUrl(topicPath(topic)), topic.description)));
+  lines.push(
+    "",
+    "## Blog tags",
+    "",
+    link("All tags", absoluteUrl("/blog/tags/"), "Every tag with three or more articles."),
+    ...Object.entries(tagPages).map(([tag, page]) => link(`${tag} articles`, absoluteUrl(tagPagePath(tag)), page.description))
+  );
 
   lines.push("", posts.length ? "## Published blog posts" : "## Blog", "");
   if (posts.length === 0) lines.push("No blog posts are published yet.");

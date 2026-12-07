@@ -3,7 +3,7 @@ title: "Real-time KYC card verification over MQTT: a pub-sub pipeline explained"
 seoTitle: "Real-time KYC card verification over MQTT"
 description: "A three-service KYC pipeline on MQTT: a client publishes ID card data, a verifier checks each field and publishes reasons, an analyst stores and charts results. Design choices and what QoS 1 implies."
 publishedAt: 2026-11-06
-tags: [KYC, MQTT, Distributed Systems, Python]
+tags: [KYC, Distributed Systems, Python]
 ---
 
 You can build a real-time **KYC (Know Your Customer) card verification** pipeline from small independent services that talk through an **MQTT broker**: one publishes card data, one verifies it and publishes a result _with reasons_, and one stores and visualises the results. Each service only knows topic names, not the other services. That's the design of [this project](https://github.com/QuantumBreakz/MQTT-K-Project), which I built with two teammates on Mosquitto, Python 3.12, SQLite and a Flask dashboard. My part was the card client, the service that generates and publishes cards.

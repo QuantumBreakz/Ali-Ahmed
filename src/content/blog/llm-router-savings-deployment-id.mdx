@@ -2,7 +2,7 @@
 title: "Why LLM cost dashboards lie when two deployments share a model name"
 description: "LiteLLM's auto-router compared only provider and model, so two deployments of the same model at different prices reported $0 savings. Why identity should be the deployment."
 publishedAt: 2026-11-05
-tags: [AI Engineering, LLMs, Open Source, FinOps]
+tags: [AI Engineering, LLMs, Open Source, Cost]
 ---
 
 If an LLM router decides "is this the same target?" by **provider and model name**, it will misreport savings whenever one model is deployed more than once at different prices. That's common: a negotiated enterprise rate next to list price, or two regions. In LiteLLM's auto-router, two differently priced deployments of the same model showed **$0.00 saved**, and one deployment under an alias showed a **loss** that didn't exist. The fix is to compare **deployment identity** first. I opened [PR #38834](https://github.com/BerriAI/litellm/pull/38834) with that fix, and the maintainers resolved the issue upstream in #40206.

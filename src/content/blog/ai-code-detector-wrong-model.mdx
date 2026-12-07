@@ -3,7 +3,7 @@ title: "My AI-written code detector judged Python with a JavaScript model: lesso
 seoTitle: "Lessons from building an AI-written code detector"
 description: "An interview platform scored candidates' code as AI- or human-written. Reviewing it, I found every language went through the JavaScript model, line-level evidence that was manufactured, and a dataset too small to trust."
 publishedAt: 2026-11-06
-tags: [AI Engineering, Machine Learning, Hiring, Python]
+tags: [AI Engineering, Machine Learning, Careers, Python]
 ---
 
 An AI-written code detector can look like it's working while it checks your code with the wrong model. **Master the Interview**, an AI technical interviewer I built ([source](https://github.com/QuantumBreakz/Master-the-Interview)), labels a candidate's code as AI- or human-written. Reviewing it later, I found its API scored **Python and Java with the models trained on JavaScript**. The cause was one block at the end of the training script. It raised no error, and the output still looked confident. Its line-by-line evidence was partly **made up by the code itself**, and the dataset was too small for any accuracy figure to mean much. Here is what went wrong and what I'd ship instead.

@@ -3,7 +3,7 @@ title: "How to stop an LLM from inventing numbers: evidence containment and nume
 seoTitle: "How to stop an LLM from inventing numbers"
 description: "In a research-to-LinkedIn pipeline, LLMs extract and write, but code decides what's true: verbatim evidence checks, discarding unsourced numbers, and tracing every numeral back to the paper."
 publishedAt: 2026-11-05
-tags: [AI Engineering, LLMs, Hallucinations, Evaluation]
+tags: [AI Engineering, LLMs, Evaluation]
 ---
 
 You can't prompt an LLM out of inventing statistics, but you can make an invented number **impossible to publish**. In my [Research-to-LinkedIn Automation](https://github.com/QuantumBreakz/Linkedin-Automation) project, which turns a researcher's new papers into LinkedIn posts, the model extracts and drafts, while **deterministic code decides what counts as true**. Every "stated" claim needs a verbatim quote that is actually in the paper, any number without one is thrown away, and every numeral in the final draft must trace back to the source. If code says no, the draft fails, whatever the model thinks.

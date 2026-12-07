@@ -3,7 +3,7 @@ title: "Why our AI agent looped forever: a context-compression bug in an LLM gat
 seoTitle: "Why our AI agent looped: a context-compression bug"
 description: "In LiteLLM, content an agent retrieved was compressed back into the same hash, so Claude Code never saw it and kept retrying. How the bug worked and how PR #38591 fixed it."
 publishedAt: 2026-11-05
-tags: [AI Engineering, LLMs, Open Source, Debugging]
+tags: [AI Engineering, LLMs, Open Source, Reliability]
 ---
 
 An LLM gateway that compresses context has to remember one thing: **content the agent just asked to retrieve must never be compressed again.** In LiteLLM's Headroom compression, it was. For clients that run their own tool loop, such as Claude Code, the retrieved text went back through compression, was swapped for the same placeholder, and the agent either looped on the same hash forever or answered without the content. My fix, [LiteLLM PR #38591](https://github.com/BerriAI/litellm/pull/38591), was merged in September 2026.

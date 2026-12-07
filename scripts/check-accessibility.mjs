@@ -668,7 +668,9 @@ async function checkBlogReading(page, viewport) {
   assert.equal(await serifToggle.getAttribute("aria-pressed"), "true", "Typeface persists on reload");
   assert.ok(await body.evaluate((node, size) => parseFloat(getComputedStyle(node).fontSize) > size, initialSize));
   assert.notEqual(await body.evaluate((node) => getComputedStyle(node).fontFamily), originalFont);
-  const otherArticle = selectedRoutes.find((route) => route.startsWith("/blog/") && route !== "/blog/" && route !== articleUrl.pathname);
+  const otherArticle = selectedRoutes.find(
+    (route) => route.startsWith("/blog/") && route !== "/blog/" && !route.startsWith("/blog/tags/") && route !== articleUrl.pathname
+  );
   if (otherArticle) {
     await loadRoute(page, articleUrl.origin, otherArticle);
     assert.equal(await largeSize.isChecked(), true, "Text size persists across articles");

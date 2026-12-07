@@ -3,7 +3,7 @@ title: "Streaming LLM output through a Next.js proxy: why you only get stream_en
 seoTitle: "Stream LLM output through a Next.js proxy"
 description: "Server-Sent Events through a Next.js route handler often arrive all at once or not at all. The headers, runtime flags and client parsing that make real-time LLM streaming work."
 publishedAt: 2026-11-05
-tags: [Next.js, Streaming, LLMs, Web Development]
+tags: [JavaScript, Streaming, LLMs, Web Development]
 ---
 
 When you proxy an LLM backend's **Server-Sent Events (SSE)** through a Next.js route handler, the usual failure is that nothing arrives until the end, and then everything arrives at once, or the client only ever sees the final `stream_end`. Something between the backend and the browser is **buffering**. The fix is a handful of specific things: the Node.js runtime, `dynamic = 'force-dynamic'`, the right headers (`Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no`), passing bytes through as they arrive, and a client that parses SSE frames properly. I learned these building **Turbo Alan Refiner**, a multi-pass LLM text-refinement app ([frontend source](https://github.com/QuantumBreakz/TurboAlanRefinerFrontend)).

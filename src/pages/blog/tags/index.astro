@@ -1,0 +1,57 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import PageHero from "../../../components/PageHero.astro";
+import { tagPages } from "../../../data/tags";
+import { getPublishedBlog } from "../../../lib/blog-source";
+import { tagPagePath } from "../../../lib/blog-tags";
+
+const posts = await getPublishedBlog();
+const tags = Object.entries(tagPages)
+  .map(([tag, page]) => ({ tag, page, count: posts.filter((post) => post.data.tags.includes(tag)).length }))
+  .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+---
+
+<BaseLayout
+  title="Blog tags"
+  description="Every tag on Ali Ahmed's blog with three or more articles: Python, AI engineering, KYC, security, LLMs, Node.js, RAG and more."
+  pageClass="page--topics"
+>
+  <PageHero title="Blog tags" lead={`${tags.length} tags with three or more articles each.`} />
+
+  <ul class="tag-index">
+    {
+      tags.map(({ tag, page, count }) => (
+        <li>
+          <a href={tagPagePath(tag)}>{tag}</a> <span class="tag-index__count">{count} articles</span>
+          <p>{page.description}</p>
+        </li>
+      ))
+    }
+  </ul>
+</BaseLayout>
+
+<style>
+  .tag-index {
+    display: grid;
+    gap: 1.3rem;
+    max-width: 68ch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag-index a {
+    font-weight: 600;
+  }
+
+  .tag-index__count {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+
+  .tag-index p {
+    margin: 0.3rem 0 0;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+</style>

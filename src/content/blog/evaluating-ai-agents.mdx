@@ -3,7 +3,7 @@ title: "How to evaluate AI agents: task success, tool-call accuracy, cost, and r
 seoTitle: "How to evaluate AI agents: success, tools, cost"
 description: "Agents are non-deterministic and take many steps, so one demo proves nothing. How to build an agent test set, score outcomes in code, check tool calls and trajectories, measure cost and steps, and run each task several times."
 publishedAt: 2026-11-08
-tags: [AI Agents, LLMs, AI Engineering, Testing]
+tags: [AI Agents, LLMs, AI Engineering, Reliability]
 ---
 
 Evaluate an AI agent on **outcomes first**: build a set of realistic tasks, run each one **several times**, and check in code whether the end state is correct (the record was created, the answer contains the right value, nothing else changed). Then measure **how** it got there: tool-call accuracy, number of steps, cost, latency, and whether it did anything it shouldn't. Agents are non-deterministic and take many steps, so a task that passes once may fail one time in three. A demo proves nothing; a pass rate over repeated runs does.

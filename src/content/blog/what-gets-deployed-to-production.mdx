@@ -2,7 +2,7 @@
 title: "What actually gets deployed to production? (Not your code)"
 description: "Production runs an immutable build artifact (a Docker image, bundle or JAR), not your repository. Why that makes rollbacks instant. Modern Deployments, part 4."
 publishedAt: 2026-11-05
-tags: [Modern Deployments, CI/CD, DevOps]
+tags: [Modern Deployments, DevOps]
 ---
 
 What gets deployed to production is **not your source code but a build artifact**: an immutable snapshot your pipeline produced from it, such as a Docker image, a compiled Next.js output, a Java JAR or a serverless package. Production servers never pull your repository or compile TypeScript on demand. They run the artifact. That one idea explains rollbacks, environment changes and most of CI/CD.

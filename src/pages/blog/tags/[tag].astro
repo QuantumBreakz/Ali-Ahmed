@@ -1,0 +1,107 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import PageHero from "../../../components/PageHero.astro";
+import TopicPostList from "../../../components/TopicPostList.astro";
+import { personId, site } from "../../../data/site";
+import { tagPages } from "../../../data/tags";
+import { topicPath, topics } from "../../../data/topics";
+import { getPublishedBlog, getWritingPath } from "../../../lib/blog-source";
+import { blogTagSlug, tagPagePath } from "../../../lib/blog-tags";
+
+export async function getStaticPaths() {
+  const posts = await getPublishedBlog();
+  return Object.entries(tagPages).map(([tag, page]) => {
+    const tagged = posts.filter((post) => post.data.tags.includes(tag)).sort((a, b) => +b.data.publishedAt - +a.data.publishedAt);
+    if (tagged.length < 3) throw new Error(`Tag page "${tag}" has ${tagged.length} posts; tag pages need at least 3`);
+    return { params: { tag: blogTagSlug(tag) }, props: { tag, page, posts: tagged } };
+  });
+}
+
+const { tag, page, posts } = Astro.props;
+const url = new URL(tagPagePath(tag), site.url).href;
+const topic = page.topic ? topics.find((t) => t.slug === page.topic) : undefined;
+if (page.topic && !topic) throw new Error(`Tag page "${tag}" points at unknown topic ${page.topic}`);
+const others = Object.keys(tagPages).filter((other) => other !== tag);
+
+const jsonLd = [
+  {
+    "@type": "CollectionPage",
+    "@id": `${url}#page`,
+    name: `${tag} articles`,
+    description: page.description,
+    url,
+    author: { "@id": personId },
+    isPartOf: { "@id": `${site.url}/#website` },
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: posts.length,
+      itemListElement: posts.map((post, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        url: new URL(getWritingPath(post), site.url).href,
+        name: post.data.title,
+      })),
+    },
+  },
+];
+---
+
+<BaseLayout title={`${tag} articles`} description={page.description} pageClass="page--topics" jsonLd={jsonLd}>
+  <PageHero title={`${tag} articles`} lead={`${posts.length} articles, newest first.`} />
+
+  <div class="tag-page">
+    <p class="tag-page__intro">{page.description}</p>
+    {
+      topic && (
+        <p class="tag-page__guide">
+          For a reading order, start with the guide: <a href={topicPath(topic)}>{topic.title}</a>.
+        </p>
+      )
+    }
+
+    <TopicPostList posts={posts} />
+
+    <section class="tag-page__others" aria-labelledby="other-tags">
+      <h2 id="other-tags">Other tags</h2>
+      <ul>
+        {
+          others.map((other) => (
+            <li>
+              <a href={tagPagePath(other)}>{other}</a>
+            </li>
+          ))
+        }
+      </ul>
+      <p><a href="/blog/tags/">All tags</a> · <a href="/topics/">Guides by topic</a> · <a href="/blog/">Every article</a></p>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .tag-page {
+    max-width: 68ch;
+  }
+
+  .tag-page__intro,
+  .tag-page__guide {
+    margin: 0 0 1.2rem;
+    line-height: 1.7;
+  }
+
+  .tag-page__guide {
+    margin-bottom: 2rem;
+  }
+
+  .tag-page__others {
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  }
+
+  .tag-page__others ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    margin: 0 0 1.2rem;
+    padding: 0;
+    list-style: none;
+  }
+</style>

@@ -3,7 +3,7 @@ title: "One phone number, two users: normalising WhatsApp sender IDs across Bail
 seoTitle: "Normalise WhatsApp sender IDs: Baileys vs Cloud API"
 description: "Baileys sends 15551234567@s.whatsapp.net, the WhatsApp Cloud API sends 15551234567, so one person became two users with different roles. Canonical IDs and a merge migration fix it."
 publishedAt: 2026-11-05
-tags: [Open Source, AI Agents, Databases, WhatsApp]
+tags: [Open Source, AI Agents, Databases, Web Development]
 ---
 
 If a system can receive messages from the same person through two integrations, **both must produce the same user ID**, or that person silently becomes two users with different permissions. In **NanoClaw**, the Baileys WhatsApp integration identified a sender as `15551234567@s.whatsapp.net` (a JID), while the WhatsApp Cloud API path used the bare `wa_id`, `15551234567`. Roles and group memberships granted to one identity never applied to the other. My fix ([#3070](https://github.com/nanocoai/nanoclaw/pull/3070), in review) normalises the handle at one point and migrates existing data, merging the duplicates.

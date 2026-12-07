@@ -2,7 +2,7 @@
 title: "What is a serverless cold start, really?"
 description: "A cold start is the time a platform spends creating an execution environment before your handler runs. What happens step by step, and how to make it shorter."
 publishedAt: 2026-11-05
-tags: [Modern Deployments, Serverless, Performance]
+tags: [Modern Deployments, Performance]
 ---
 
 A **cold start** is the extra time a serverless platform spends creating an execution environment before your code can handle a request: finding compute, starting an isolated sandbox, booting the language runtime, loading your code and running its top-level initialisation. A **warm** request reuses an environment that already exists, which is why the first request after idle can take 2–3 seconds and the next one about 100 ms.

@@ -2,7 +2,7 @@
 title: "Where do your environment variables go when you deploy?"
 description: "Secrets pasted into Vercel or Render are not bundled into your build. They take a separate path and are injected at runtime, with one Next.js exception. Part 5."
 publishedAt: 2026-11-05
-tags: [Modern Deployments, Security, Next.js]
+tags: [Modern Deployments, Security, JavaScript]
 ---
 
 When you paste an API key into a platform dashboard like Vercel or Render, it is **not bundled into your application**. Your code and your secrets travel separately: code goes through the build and becomes an artifact, while secrets go into an encrypted secret store and are **injected into the process environment when the app starts**. The big exception: in Next.js, any variable prefixed `NEXT_PUBLIC_` is written into the browser bundle, and is therefore public.

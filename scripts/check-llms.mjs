@@ -74,7 +74,10 @@ function nodeText(node) {
 }
 const publishedNotePageUrls = [...sitemapUrls].filter((url) => url.startsWith("https://aliahmed.si/notes/") && !notesIndexPageUrls.has(url));
 const publishedNoteUrls = publishedNotePageUrls.map((url) => `${url.replace(/\/$/, "")}.md`);
-const publishedBlogUrls = [...sitemapUrls].filter((url) => url.startsWith("https://aliahmed.si/blog/") && url !== "https://aliahmed.si/blog/");
+// Tag pages (/blog/tags/...) are listings, not articles, so they are not in the feed.
+const publishedBlogUrls = [...sitemapUrls].filter(
+  (url) => url.startsWith("https://aliahmed.si/blog/") && url !== "https://aliahmed.si/blog/" && !url.startsWith("https://aliahmed.si/blog/tags/")
+);
 for (const [file, expectedUrls] of [
   ["blog/rss.xml", publishedBlogUrls],
   ["notes/rss.xml", publishedNotePageUrls],
@@ -90,7 +93,9 @@ for (const [file, expectedUrls] of [
     assert.equal(new Date(date).toISOString().slice(0, 10), markdown.match(/^Published: (.+)$/m)?.[1], `${file} must preserve publication dates`);
   }
 }
-const listedBlogUrls = [...new Set(siteIndex.match(/https:\/\/aliahmed\.si\/blog\/[^)\s]+\//g) ?? [])];
+const listedBlogUrls = [...new Set(siteIndex.match(/https:\/\/aliahmed\.si\/blog\/[^)\s]+\//g) ?? [])].filter(
+  (url) => !url.startsWith("https://aliahmed.si/blog/tags/")
+);
 assert.deepEqual(listedBlogUrls.toSorted(), publishedBlogUrls.toSorted(), "Blog export must match published Blog routes");
 for (const url of publishedBlogUrls) {
   const markdownPath = new URL(url).pathname.replace(/\/$/, ".md");
