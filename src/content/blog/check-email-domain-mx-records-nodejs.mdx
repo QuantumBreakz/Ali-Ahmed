@@ -1,6 +1,6 @@
 ---
 title: "Can this email domain receive mail? MX, null MX and the A-record fallback in Node.js"
-seoTitle: "Check an email domain's MX records in Node.js"
+seoTitle: "MX and null MX checks for email domains in Node.js"
 description: "What a DNS check can and can't tell you about an email address: MX records, the null MX that says 'no mail here', the implicit MX fallback to A records, and domains that don't exist. Tested with live lookups in Node.js, plus the finding that all six common typo domains (gmial.com, hotmial.com and more) pass the check, and a did-you-mean suggestion that catches them."
 metaDescription: "A DNS check proves an email address is bad, never that it's good. MX, null MX and the A-record fallback in Node.js, and why typo domains still pass."
 publishedAt: 2026-11-26
@@ -14,6 +14,10 @@ A DNS check on an email address can prove the address is **bad**, but never that
 _The DNS check rejects dead domains; typos need a different tool._
 
 This is the free check in the ADIPEC lead-research backend I built, used when no paid verification service is configured. It deliberately has only two answers.
+
+## What is a null MX record?
+
+A **null MX** is a single MX record with preference **0** and an empty host, written `0 .`, defined in **RFC 7505**. It's how a domain says "**this domain accepts no email**": senders should fail the message immediately instead of queueing and retrying for days. The domain must publish it as its **only** MX record. `example.com` uses one, and in Node.js `dns.resolveMx("example.com")` returns `[{ exchange: "", priority: 0 }]`: the trailing dot of the root name becomes an empty string, which is what the check below tests for.
 
 ## The check
 

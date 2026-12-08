@@ -1,8 +1,8 @@
 ---
 title: "Limiting concurrency in Python asyncio with a semaphore and per-task timeouts, in the right order"
-seoTitle: "Python asyncio concurrency: semaphore plus timeouts"
+seoTitle: "Python asyncio.Semaphore: limit concurrency, with timeouts"
 description: "asyncio.gather over 1,000 LLM or API calls starts them all at once. How to cap concurrency with asyncio.Semaphore, give each call its own timeout, keep failures from cancelling the batch, and why putting the timeout outside the semaphore makes tasks time out without ever running. Tested Python 3.11+."
-metaDescription: "Cap asyncio concurrency with a Semaphore and give each call a timeout inside it. With the timeout outside, 8 of 10 tasks timed out before running."
+metaDescription: "asyncio.Semaphore caps how many tasks run at once; give each call its timeout inside it. With the timeout outside, 8 of 10 tasks timed out before running."
 publishedAt: 2026-11-20
 tags: [Python, LLMs, AI Engineering, Performance]
 ---
@@ -13,7 +13,7 @@ tags: [Python, LLMs, AI Engineering, Performance]
 
 _Where the timeout starts decides whether queueing time counts against it._
 
-## The function
+## How do you limit concurrency with asyncio.Semaphore?
 
 ```python title="bounded.py"
 import asyncio
@@ -49,7 +49,7 @@ results = await map_limit(range(20), 4, fake_llm, timeout=0.2)
 
 Concurrency never exceeds 4, results stay in input order, the slow call becomes a `TimeoutError` and the bad one a `ValueError`, and the other 18 succeed. The whole batch takes about 0.23 seconds.
 
-## The wrong order
+## Why must the timeout go inside the semaphore?
 
 This version looks almost identical:
 
@@ -65,7 +65,7 @@ Each task does 30 ms of work and has a 50 ms timeout, which should be plenty. Bu
 
 This matters most when the timeout is your signal that a provider is slow. With the timeout outside, a long queue on your side looks like a slow provider, which can trigger retries and fallbacks that make the queue longer.
 
-## Choosing the numbers
+## How do you choose the limit and the timeout?
 
 - **The limit** bounds concurrent requests, not their rate. LLM APIs limit requests and tokens per minute, so pair the semaphore with a rate limiter; the token-bucket design in [rate limiting LLM API calls](/blog/llm-rate-limiter-token-bucket-nodejs/) translates directly to Python.
 - **The timeout** should cover your slowest normal call. For streaming LLM responses, a time-to-first-token timeout is more useful than a total one.

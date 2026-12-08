@@ -14,13 +14,13 @@ tags: [KYC, Security, Computer Vision, Evaluation]
 
 _APCER per attack type from the tested example, with the pooled figure that hides the weak spot._
 
-## What is tested
+## What does liveness detection certification test?
 
 A lab collects **bona fide** presentations (real people) and **attack** presentations, grouped into **species**: printed photos, photos shown on screens, video replays, paper or 3D masks. Higher test levels allow more effort and better materials. Each attempt is recorded as accepted as live or rejected.
 
 What PAD testing does **not** cover is just as important: **injection attacks**, where a deepfake or pre-recorded video is fed straight into the app as if it came from the camera, never pass in front of a lens. They need separate defences, as described in [face liveness detection explained](/blog/face-liveness-detection-explained/).
 
-## Computing APCER and BPCER
+## What do APCER and BPCER mean, and how are they computed?
 
 ```python title="pad_metrics.py"
 from collections import defaultdict
