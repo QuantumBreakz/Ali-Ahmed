@@ -4,6 +4,7 @@ seoTitle: "Rebuild a BullMQ queue after Redis loses data"
 description: "Free and small Redis instances can lose everything on restart, taking queued BullMQ jobs with them. Make the database the record and Redis a to-do list: mark work in progress before queueing, requeue unfinished work on boot, and use stable job IDs so double requeues don't double the work. Tested on real Redis: 20 jobs lost and restored, 10 vs 20 handler runs, 110 Redis commands a minute from one idle worker, and BullMQ's rule that job IDs can't contain a colon."
 metaDescription: "Redis lost your BullMQ jobs on restart? Make the database the record and requeue unfinished work on boot with stable job IDs. After a FLUSHALL, all 20 returned."
 publishedAt: 2026-11-26
+updatedAt: 2026-12-10
 tags: [Node.js, Reliability, Databases, Distributed Systems]
 ---
 
@@ -19,12 +20,17 @@ This is how the lead-research backend I built for ADIPEC exhibitors runs: MongoD
 
 ```js title="rebuild.mjs"
 import { DatabaseSync } from "node:sqlite";
-import { Queue, Worker } from "bullmq";
+import { Job, Queue, Worker } from "bullmq";
 
 // Mark the work in the database first, then queue it. A stable jobId makes queueing idempotent.
 export async function enqueue(db, queue, id, { stableId = true } = {}) {
   db.prepare(`UPDATE companies SET status = 'in_progress' WHERE id = ?`).run(id);
-  await queue.add("website", { id }, stableId ? { jobId: `website-${id}` } : {});
+  if (!stableId) return queue.add("website", { id });
+  const jobId = `website-${id}`;
+  // A job that threw is still stored as failed, and add() with its ID is a no-op. Retry it instead.
+  const existing = await Job.fromId(queue, jobId);
+  if (existing && (await existing.isFailed())) await existing.retry();
+  else await queue.add("website", { id }, { jobId });
 }
 
 // On boot: everything the database says is in progress goes back on the list.
@@ -63,6 +69,18 @@ Two details I found on the way:
 
 - **BullMQ 5 rejects job IDs containing a colon.** `jobId: "website:c1"` throws `Custom Id cannot contain :`. Use a dash.
 - **A job ID only dedupes while the job is still stored.** BullMQ keeps completed jobs unless you set `removeOnComplete`; while a completed `website-c1` is kept, adding `website-c1` again is a no-op. In the test, re-adding the ID after completion ran the handler 1 time in total with completed jobs kept, and 2 times with `removeOnComplete: true`. Keeping them is what you want for duplicates, but it means "re-run this company" needs a different ID or the old job removed first.
+- **The same goes for failed jobs, which is why `enqueue` calls `retry()`.** A reader, Sunnatulla E., spotted this one on Medium: `removeOnFail` is off by default, so a job that throws stays in the failed set under its ID, and the boot requeue's `add` for it does nothing. I reproduced it with three companies where `c2`'s handler throws on its first attempt. With `add` only, `c2` was still `in_progress` in the database and `failed` in BullMQ after two more boots, with 0 completed runs. Checking for a failed job and calling `retry()` on it completed `c2` on the first boot, and every company ran once.
+
+```text title="failed.mjs output"
+add() only (as published):
+  boot 1: requeued=1, c2 db=in_progress runs=0, job state=failed
+  boot 2: requeued=1, c2 db=in_progress runs=0, job state=failed
+  completed runs per company: c1:1 c2:0 c3:1
+retry() if the old job failed:
+  boot 1: requeued=1, c2 db=completed runs=1, job state=completed
+  boot 2: requeued=0, c2 db=completed runs=1, job state=completed
+  completed runs per company: c1:1 c2:1 c3:1
+```
 
 ## How chatty is an idle worker?
 
@@ -86,6 +104,7 @@ Those are the worker's own polling and housekeeping commands, with no jobs at al
 - Make the **database the record** and the queue a **to-do list** that can be lost.
 - **Mark `in_progress` before queueing**, and **requeue unfinished work on boot**.
 - Use **stable job IDs**: two requeues ran the work 10 times instead of 20. BullMQ job IDs **can't contain `:`**.
+- A job that **failed** keeps its ID, so requeueing it with `add` does nothing: **`retry()`** it instead.
 - An **idle BullMQ worker sent 110 Redis commands a minute** in the test; count that if your Redis plan meters commands.
 
 The workflow that triggers this backend's nightly jobs had its own silent failure: [a colon in a GitHub Actions run step](/blog/github-actions-yaml-colon-run-step/).

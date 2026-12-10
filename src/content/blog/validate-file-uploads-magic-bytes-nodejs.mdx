@@ -3,6 +3,7 @@ title: "Validating file uploads in Node.js: check magic bytes, not the file name
 seoTitle: "Validate file uploads by magic bytes in Node.js"
 description: "A file called passport.jpg with Content-Type image/jpeg can be HTML or SVG with a script inside. How to validate uploads in Node.js by their first bytes, cap the size while streaming, hash the content, and why images should still be re-encoded. Tested code for JPEG, PNG and PDF."
 publishedAt: 2026-11-20
+updatedAt: 2026-12-10
 tags: [Security, Node.js, KYC, Web Development]
 ---
 
@@ -35,21 +36,27 @@ export async function inspectUpload(stream, { declaredType, maxBytes = 10 * 1024
   const hash = createHash("sha256");
   const chunks = [];
   let size = 0;
+  let type;
+  const check = () => {
+    type = sniff(Buffer.concat(chunks).subarray(0, 8));
+    if (!type || !allowed.includes(type)) throw new Error(`unsupported file type${type ? ` ${type}` : ""}`);
+    if (declaredType && declaredType !== type) throw new Error(`declared ${declaredType} but content is ${type}`);
+  };
   for await (const chunk of stream) {
     size += chunk.length;
     if (size > maxBytes) throw new Error(`too large: over ${maxBytes} bytes`);
     hash.update(chunk);
     chunks.push(chunk);
+    if (type === undefined && size >= 8) check(); // reject the wrong type as soon as the first 8 bytes are in
   }
-  const body = Buffer.concat(chunks);
-  const type = sniff(body.subarray(0, 8));
-  if (!type || !allowed.includes(type)) throw new Error(`unsupported file type${type ? ` ${type}` : ""}`);
-  if (declaredType && declaredType !== type) throw new Error(`declared ${declaredType} but content is ${type}`);
-  return { type, size, sha256: hash.digest("hex"), body };
+  if (type === undefined) check(); // files shorter than 8 bytes
+  return { type, size, sha256: hash.digest("hex"), body: Buffer.concat(chunks) };
 }
 ```
 
 It takes any readable stream, such as the request itself or a multipart file stream from a parser like `busboy`. The size is checked **per chunk**, so an oversized or endless upload is stopped after `maxBytes`, rather than read into memory first. Also set a limit at the proxy or load balancer, so huge bodies never reach Node.js.
+
+The **type is checked as soon as the first 8 bytes have arrived**, not after the whole file is read. A reader, Ferretmartin, pointed out on Medium that the first version of this function sniffed after the loop, so a 10 MB upload of the wrong type was read and hashed in full before being rejected. Measured with 64 KB chunks: an HTML file of just under 10 MB was rejected after **10,240 KB** read with the old order and after **64 KB** (the first chunk) with the new one. The first bytes can arrive split across chunks, so the check waits until 8 bytes are buffered, and files shorter than that are checked when the stream ends.
 
 ## The tests
 
@@ -71,6 +78,14 @@ assert.equal((await inspectUpload(chunked(jpeg), {})).sha256, (await inspectUplo
 
 All pass on Node.js 24, along with the accepted JPEG, PNG and PDF cases. The files are fed in 7-byte chunks, so the signature check is tested across chunk boundaries.
 
+If the code is in TypeScript, Ferretmartin's other suggestion is worth taking: declare `SIGNATURES` with `as const` and type the allow-list from it, so a typo fails to compile instead of rejecting every JPEG at runtime.
+
+```ts title="upload.ts"
+type FileType = (typeof SIGNATURES)[number]["type"]; // "image/jpeg" | "image/png" | "application/pdf"
+const allowed: FileType[] = ["image/jpg"];
+// error TS2820: Type '"image/jpg"' is not assignable to type '"image/jpeg" | "image/png" | "application/pdf"'. Did you mean '"image/jpeg"'?
+```
+
 ## Why magic bytes aren't enough
 
 A **polyglot** file is valid in two formats at once: a real JPEG whose metadata contains HTML, for example. It passes the signature check because it **is** a JPEG. Three more layers handle what sniffing can't:
@@ -87,7 +102,7 @@ The SHA-256 identifies byte-identical uploads: the same document file submitted 
 
 - File names and `Content-Type` come from the client; check the first bytes instead.
 - Allow-list a few types, and reject a mismatch between declared and detected types.
-- Enforce the size limit while streaming, and at the proxy.
+- Enforce the size limit while streaming, and at the proxy; check the type on the first 8 bytes, not after reading everything.
 - Re-encode images, serve uploads with `nosniff` from a separate domain, and sandbox PDFs.
 
 For where uploads enter a verification flow, see [how KYC identity verification works](/blog/how-kyc-identity-verification-works/).

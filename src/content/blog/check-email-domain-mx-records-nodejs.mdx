@@ -4,6 +4,7 @@ seoTitle: "MX and null MX checks for email domains in Node.js"
 description: "What a DNS check can and can't tell you about an email address: MX records, the null MX that says 'no mail here', the implicit MX fallback to A records, and domains that don't exist. Tested with live lookups in Node.js, plus the finding that all six common typo domains (gmial.com, hotmial.com and more) pass the check, and a did-you-mean suggestion that catches them."
 metaDescription: "A DNS check proves an email address is bad, never that it's good. MX, null MX and the A-record fallback in Node.js, and why typo domains still pass."
 publishedAt: 2026-11-26
+updatedAt: 2026-12-10
 tags: [Node.js, Databases, AI Engineering]
 ---
 
@@ -38,15 +39,30 @@ export async function checkDomain(email) {
     if (e.code !== "ENODATA") return { status: "unknown", note: `DNS error ${e.code}: try again later` };
   }
   // No MX: RFC 5321 says mail falls back to the domain's own address records.
-  const a = await dns.resolve4(domain).catch(() => []);
-  const aaaa = await dns.resolve6(domain).catch(() => []);
-  return a.length || aaaa.length
-    ? { status: "unknown", note: "no MX, but an address record: mail can still be delivered (implicit MX)" }
-    : { status: "invalid", note: "no MX and no address records" };
+  const results = await Promise.allSettled([records(dns.resolve4(domain)), records(dns.resolve6(domain))]);
+  if (results.some((r) => r.status === "fulfilled" && r.value.length))
+    return { status: "unknown", note: "no MX, but an address record: mail can still be delivered (implicit MX)" };
+  const failed = results.find((r) => r.status === "rejected");
+  if (failed) return { status: "unknown", note: `DNS error ${failed.reason.code}: try again later` };
+  return { status: "invalid", note: "no MX and no address records" };
 }
+
+// Only "no such record" means empty. Any other error (SERVFAIL, a timeout) stays an error.
+const records = (lookup) => lookup.catch((e) => (e.code === "ENODATA" || e.code === "ENOTFOUND" ? [] : Promise.reject(e)));
 ```
 
 Three error cases need care. `ENOTFOUND` means the domain doesn't exist: invalid. `ENODATA` means it exists but has no MX: fall through to the A-record check. Anything else (a timeout, `SERVFAIL`) is the DNS failing, not the address: say unknown and try again later, never invalid.
+
+The same rule applies to the **A/AAAA fallback**. The first version of this check caught every error there with `.catch(() => [])`, which turned a failed lookup into "no records" and the address into invalid. A reader, Sunnatulla E., caught it on Medium by pointing the check at a resolver that answered MX with no data and A with `SERVFAIL`: `neverssl.com` came back invalid. Now only `ENODATA` and `ENOTFOUND` count as "no records", and an address record found by either lookup wins even if the other one failed. With stubbed lookups:
+
+```text title="Fallback errors, stubbed DNS"
+MX no data, A SERVFAIL, AAAA no data   before: invalid  now: unknown  (DNS error ESERVFAIL: try again later)
+MX no data, A timeout, AAAA timeout    before: invalid  now: unknown  (DNS error ETIMEOUT: try again later)
+MX no data, A no data, AAAA no data    before: invalid  now: invalid  (no MX and no address records)
+MX no data, A record, AAAA SERVFAIL    before: unknown  now: unknown  (implicit MX)
+```
+
+The live lookups below give the same results with the fixed version.
 
 ## What live DNS returned
 

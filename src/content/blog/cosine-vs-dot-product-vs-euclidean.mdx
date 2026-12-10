@@ -4,6 +4,7 @@ seoTitle: "Cosine vs dot product vs Euclidean for vector search"
 description: "Which similarity metric to use for vector search, tested in NumPy on 10,000 vectors: on normalised embeddings cosine, dot product and Euclidean distance return the identical top 10; on unnormalised vectors dot product shares only half of cosine's results and Euclidean only one in ten. Plus why similarity scores aren't probabilities."
 metaDescription: "On normalised vectors, cosine, dot product and Euclidean rank results the same. On raw vectors, dot product's top 10 shared only 5 results with cosine's."
 publishedAt: 2026-11-24
+updatedAt: 2026-12-10
 tags: [RAG, Python, Machine Learning]
 ---
 
@@ -73,6 +74,18 @@ Without normalisation, a vector far from the query in length is far away in Eucl
 
 Whatever you choose, **index and query with the same metric**. An [HNSW index built for cosine](/blog/hnsw-vs-cosine-similarity-vector-search/) queried with inner product on unnormalised vectors returns the wrong neighbours without any error.
 
+### In pgvector: match the operator to the index, and watch the sign
+
+A reader, Sahar Darafsh, added the Postgres version of this on Medium. In pgvector, each operator has its own index operator class, and an index is only used by queries that `ORDER BY` its operator:
+
+| Metric        | Operator | Index operator class | What the operator returns   |
+| ------------- | -------- | -------------------- | --------------------------- |
+| Euclidean     | `<->`    | `vector_l2_ops`      | distance (lower is closer)  |
+| Inner product | `<#>`    | `vector_ip_ops`      | **negative** inner product  |
+| Cosine        | `<=>`    | `vector_cosine_ops`  | cosine distance, 1 − cosine |
+
+The sign is the trap. `<#>` returns the **negative** inner product, so that `ORDER BY embedding <#> $1` can sort ascending like the other two. A threshold borrowed from a similarity setup, `WHERE embedding <#> $1 > 0.75`, keeps the vectors **least** like the query. Turn it back into a similarity first: `(embedding <#> $1) * -1` for the inner product, `1 - (embedding <=> $1)` for cosine, and only then compare against a threshold.
+
 ## Are similarity scores probabilities?
 
 No. A cosine of 0.8 doesn't mean "80% similar". In the test, random 384-dimensional vectors had cosines between them averaging −0.001, with a maximum of 0.21 across 10,000 vectors: in high dimensions, unrelated vectors sit near 0. Real embedding models produce their own ranges (some put even unrelated texts well above 0), so a threshold like "keep results above 0.75" has to be **measured on your own data**, not borrowed. The same goes for [semantic caching](/blog/semantic-cache-llm-responses/), where a wrong threshold serves the wrong cached answer.
@@ -85,6 +98,7 @@ Measure the threshold the way you'd measure retrieval in general: label some que
 - **Unnormalised vectors:** they disagree. In the test, dot product shared 5 of cosine's top 10, Euclidean only 1.
 - Dot product favours **long** vectors; Euclidean favours vectors of the **query's length**.
 - Index and query with the **same metric**.
+- In **pgvector**, query with the operator your index was built for, and remember **`<#>` returns the negative inner product**.
 - Similarity scores aren't probabilities; **measure thresholds on your own data**.
 
 For the bigger picture, see [embeddings and vector search explained](/blog/embeddings-vector-search-explained/), and for combining vector and keyword results, [hybrid search with BM25 and reciprocal rank fusion](/blog/hybrid-search-bm25-reciprocal-rank-fusion/).

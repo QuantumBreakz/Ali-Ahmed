@@ -3,6 +3,7 @@ title: "Detecting duplicate companies by website domain and name: what the keys 
 seoTitle: "Detect duplicate companies by domain and name"
 description: "How a lead-research pipeline flags likely duplicate companies for review: normalise names (legal suffixes, accents, '&'), compare word overlap, and match registrable domains with the public suffix list. Tested on real-looking exhibitor names, including the bug where every Wix, Blogspot and GitHub Pages site collapses to one domain, and the plural that word overlap misses."
 publishedAt: 2026-11-26
+updatedAt: 2026-12-10
 tags: [Node.js, Databases, AI Engineering]
 ---
 
@@ -71,10 +72,14 @@ Folding plurals (drop a final "s" on words longer than four letters, but not "ss
 ```js title="normalize.mjs: domains"
 import { getDomain } from "tldts";
 
-export function normalizeDomain(raw, { allowPrivateDomains = false } = {}) {
+// Hosts where many unrelated organisations live under one domain, told apart only by the path.
+const SHARED_HOSTS = new Set(["google.com", "facebook.com", "instagram.com", "linkedin.com", "linktr.ee", "x.com", "twitter.com"]);
+
+export function normalizeDomain(raw, { allowPrivateDomains = true } = {}) {
   try {
     const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
-    return getDomain(u.hostname, { allowPrivateDomains }) ?? undefined;
+    const domain = getDomain(u.hostname, { allowPrivateDomains }) ?? undefined;
+    return domain && SHARED_HOSTS.has(domain) ? undefined : domain; // no domain key: fall back to the name
   } catch {
     return undefined;
   }
@@ -92,6 +97,21 @@ deltaoil.github.io                    -> github.io       | with private suffixes
 
 The public suffix list has two sections. The ICANN section knows that `co.uk` is a suffix; the **private section** knows that `wixsite.com`, `blogspot.com` and `github.io` are too, because each subdomain belongs to a different customer. With `allowPrivateDomains: false` the library ignores the private section, and every small business on Wix gets the domain `wixsite.com`. Small companies often use site builders like these, and any two of them would be flagged as having the "same website domain". Setting it to `true` fixes it.
 
+### Sites that live in a path
+
+The private section only helps when each customer gets a **subdomain**. A reader, Sunnatulla E., pointed out on Medium that path-hosted sites still collapse, and exhibitor lists put them in the website field a lot. With tldts 7.6.6 and `allowPrivateDomains: true`:
+
+```text title="Path-hosted sites, tldts 7.6.6"
+sites.google.com/view/gulf-valve       -> google.com    | with shared-host list: undefined
+sites.google.com/view/delta-oil        -> google.com    | with shared-host list: undefined
+https://www.facebook.com/gulfvalve     -> facebook.com  | with shared-host list: undefined
+https://www.facebook.com/deltaoil      -> facebook.com  | with shared-host list: undefined
+linktr.ee/acmepumps                    -> linktr.ee     | with shared-host list: undefined
+acme-valves.wixsite.com/home           -> acme-valves.wixsite.com (unchanged)
+```
+
+Two unrelated companies on Google Sites, or two Facebook pages, get the same domain key. The fix in `normalizeDomain` above is a small **list of shared hosts** where the domain says nothing about who owns the page: for those it returns no domain key, and the pair is judged on the name alone. The list is short on purpose; add hosts as they show up in your data. (If Google itself ever exhibits, its domain key is lost too, which a name match covers.)
+
 ## Flag, don't merge
 
 - **Every flag carries a reason** a reviewer can check: "Same website domain (example.co.uk) as Gulf Valve Co." or "Near-identical name".
@@ -102,6 +122,7 @@ The public suffix list has two sections. The ICANN section knows that `co.uk` is
 
 - Normalise names: **accents, `&`, legal suffixes at the end, "the" at the start**; compare by word overlap and flag at a threshold.
 - Match websites by **registrable domain**, and use the public suffix list's **private section** too: without it, every Wix and Blogspot site looks like the same company.
+- Skip the domain key for **path-hosted sites** (Google Sites, Facebook pages, Linktree): every one of them shares a domain.
 - Word overlap misses **plurals**; folding them helps but also matches **Thomas and Thoma**.
 - **Flag with a reason, remember "not a duplicate", never auto-merge.**
 
