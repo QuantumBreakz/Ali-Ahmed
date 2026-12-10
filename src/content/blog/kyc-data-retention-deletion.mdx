@@ -23,6 +23,8 @@ _An example retention policy. The real periods depend on the country and regulat
 | Selfie, document photos, liveness video       | Evidence during review and disputes       | Often shorter: privacy minimisation, unless rules require images |
 | Abandoned applications                        | Nothing, once the person gives up         | Delete soon                                                      |
 
+The selfie and liveness video exist to run two checks, the [selfie-to-ID face match](/blog/kyc-selfie-id-face-match/) and the [liveness check](/blog/face-liveness-detection-explained/); once those are decided and any dispute window has passed, the decision record is what has to survive, not the images.
+
 Some regulators require copies of the document images themselves to be kept with the record, so the "shorter" row isn't universal. The right answer is per country, and per product.
 
 ## The policy in code

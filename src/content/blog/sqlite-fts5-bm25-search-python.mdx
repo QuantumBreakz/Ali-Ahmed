@@ -98,4 +98,4 @@ For small and medium collections (tens of thousands of documents up to a few mil
 - Use **`porter unicode61 remove_diacritics 2`** for English stemming and accent folding.
 - Weight columns in `bm25()`, and use `snippet()` to see what matched.
 - **Quote user input** before `MATCH`.
-- Don't evaluate ranking on a handful of documents: IDF needs a realistic corpus.
+- Don't evaluate ranking on a handful of documents: IDF needs a realistic corpus. To measure it properly, use [recall@k and MRR on labelled queries](/blog/rag-retrieval-evaluation-metrics/).

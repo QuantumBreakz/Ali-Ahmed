@@ -68,7 +68,7 @@ This matters most when the timeout is your signal that a provider is slow. With 
 ## How do you choose the limit and the timeout?
 
 - **The limit** bounds concurrent requests, not their rate. LLM APIs limit requests and tokens per minute, so pair the semaphore with a rate limiter; the token-bucket design in [rate limiting LLM API calls](/blog/llm-rate-limiter-token-bucket-nodejs/) translates directly to Python.
-- **The timeout** should cover your slowest normal call. For streaming LLM responses, a time-to-first-token timeout is more useful than a total one.
+- **The timeout** should cover your slowest normal call: set it from the measured p99, not the average (see [p50, p90 and p99 latency explained](/blog/p50-p90-p99-latency-explained/)). For streaming LLM responses, a time-to-first-token timeout is more useful than a total one.
 - **Retries** go inside `worker`, so a retried call keeps its slot. Use [backoff with jitter](/blog/llm-api-retries-backoff-fallbacks/), and don't retry timeouts on requests that change state unless they're idempotent.
 
 The same pattern in JavaScript is [a 15-line promise pool](/blog/limit-concurrent-promises-nodejs/). If the whole batch also needs one deadline, see [asyncio.gather with a timeout](/blog/asyncio-gather-timeout-partial-results/): wrapping `gather` in `wait_for` throws away the results that did finish.
