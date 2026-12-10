@@ -42,6 +42,7 @@ const portfolioPages = [
       "Validate IBAN mod-97 check digits and country length, a US routing number or CLABE 3-7-1 digit, or a card number's Luhn digit, in the browser.",
   },
   { label: "Contact", path: "/contact/", description: pageDescriptions.contact },
+  { label: "Reader corrections", path: "/fixes/", description: "Bugs readers found in my tested code, each reproduced, fixed and credited." },
   { label: "Privacy", path: "/privacy/", description: "No cookies or analytics; how my publishing tools use my own Google account." },
 ] as const;
 

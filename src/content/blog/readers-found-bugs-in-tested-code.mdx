@@ -1,0 +1,64 @@
+---
+title: "Readers found 4 bugs in my tested code in one week: what my tests missed"
+seoTitle: "4 bugs readers found in my tested code, and why"
+description: "The code in my posts is code I ran. In one week, readers still found four real bugs in it: a BullMQ job that never retried, a DNS error read as 'invalid', an upload read in full before rejection, and a domain key shared by every Google Sites page. What each test assumed, how I reproduced the reports, and a checklist for your own tests."
+metaDescription: "Readers found 4 bugs in my tested Node.js code in a week. Each came from a case my tests never tried. How I reproduced them, and a checklist for your own tests."
+publishedAt: 2026-12-10
+tags: [Node.js, Reliability, Databases]
+---
+
+The code in my posts is code I ran, and the numbers come from that run. In one week, readers still found **four real bugs** in that code. None was a typo. Each one came from a case **my tests never tried**: a job that throws, a DNS server that fails, a big upload, and messy real-world website data. Here is what each test assumed, how I checked the reports, and the four questions I now ask before I call code tested.
+
+![What my tests assumed, and what readers tried. BullMQ requeue: tests assumed jobs only get lost; a reader tried a job that throws; c2 went from 0 runs after 2 boots to 1 run. MX check: tests assumed DNS answers or says no; a reader tried SERVFAIL on the A lookup; the result went from invalid to unknown. Upload check: tests assumed small files; a reader tried a 10 MB upload; reading went from 10,240 KB to 64 KB before rejection. Duplicate domains: tests assumed one site per domain; a reader tried Google Sites and Facebook pages; google.com was shared, now those get no domain key.](/figures/reader-fixes.webp)
+
+_Each row is one bug. The fix column is what the reproduction printed before and after._
+
+## A failed job that never ran again
+
+[Rebuilding BullMQ jobs after a Redis restart](/blog/rebuild-bullmq-queue-after-redis-restart/) requeues everything the database says is unfinished, using a stable job ID so the same work never runs twice. My tests wiped Redis and requeued twice. They never had a handler **throw**.
+
+Sunnatulla E. did. BullMQ keeps failed jobs by default, so the failed job still holds its ID, and `add()` with that ID does nothing. I reproduced it with three companies, one of which throws on its first attempt: after two more boots it was still `in_progress` in the database and `failed` in BullMQ, with **0 completed runs**. Calling `retry()` on a failed job instead of `add()` completed it on the next boot.
+
+**The assumption:** "if the ID exists, the work is queued". An ID that exists can also mean "failed and parked".
+
+## A DNS error read as "this address is invalid"
+
+[The MX check](/blog/check-email-domain-mx-records-nodejs/) was careful about errors on the MX lookup: anything other than "no such record" meant "unknown, try later". Then the fallback A and AAAA lookups used `.catch(() => [])`, which turned **every** error into "no records".
+
+Sunnatulla pointed the check at a resolver that answered MX with no data and A with `SERVFAIL`, and a real domain came back **invalid**. With stubbed lookups I got the same: `invalid` before the fix, `unknown` after. Now only `ENODATA` and `ENOTFOUND` count as empty.
+
+**The assumption:** "DNS either answers or says no". It can also just fail.
+
+## A wrong file type read in full before it was rejected
+
+[Validating uploads by magic bytes](/blog/validate-file-uploads-magic-bytes-nodejs/) capped the size while streaming, but checked the file type **after** the loop. My test files were a few hundred bytes, so the order never mattered.
+
+Ferretmartin noticed that a 10 MB file of the wrong type would be read and hashed in full first. Measured with 64 KB chunks: an HTML file of just under 10 MB was rejected after **10,240 KB** read with the old order, and after **64 KB**, the first chunk, with the new one.
+
+**The assumption:** "inputs are small". The cheap check should run as early as the data allows, whatever the input size.
+
+## Every Google Sites page looked like the same company
+
+[Detecting duplicate companies](/blog/duplicate-company-detection-domain-name/) used the registrable domain as a key, and the post already fixed the case where every Wix site collapsed to `wixsite.com`. My test data had one company per domain.
+
+Sunnatulla tried the kind of URLs exhibitor lists actually contain: `sites.google.com/view/gulf-valve` and `sites.google.com/view/delta-oil` both became `google.com`, and two Facebook pages both became `facebook.com`. Those companies now get no domain key and are compared by name.
+
+**The assumption:** "one domain, one owner". Some hosts put thousands of owners in the path.
+
+## How I check a report before changing anything
+
+1. **Reproduce it with the reader's inputs** and keep the output. If it doesn't reproduce, I ask for more detail rather than "fixing" it.
+2. **Add the failing case to the test**, so the fix is measured, not assumed.
+3. **Rerun everything**, including the post's original tests, to make sure the fix didn't break what used to work.
+4. **Update the post and credit the reader** in the text, where the fix is explained.
+
+A fifth reader, Sahar Darafsh, didn't report a bug but added something the [cosine vs dot product post](/blog/cosine-vs-dot-product-vs-euclidean/) was missing: in pgvector, `<#>` returns the **negative** inner product, so a borrowed "score > 0.75" threshold silently inverts. That's in the post now too. Every correction, with the repro, is on the [reader corrections](/fixes/) page.
+
+## Four questions before calling code "tested"
+
+- **What if a dependency fails instead of answering?** Make it throw, time out or return `SERVFAIL`.
+- **What does my key or ID really identify?** Ask what else could share it, or still hold it after the work failed.
+- **What if the input is the largest realistic one?** Check that the cheap rejections happen before the expensive work.
+- **Where do I catch everything?** Each `catch` that swallows any error is a place where "failed" can turn into a wrong answer.
+
+All four bugs passed tests I had written and run. The tests weren't wrong; they only checked the world I had imagined. Readers bring a different one.

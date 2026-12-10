@@ -1,0 +1,113 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+import ExternalLink from "../components/ExternalLink.astro";
+import { personId, site } from "../data/site";
+import { readerFixes } from "../data/fixes";
+
+const url = new URL("/fixes/", site.url).href;
+const bugs = readerFixes.filter((f) => f.kind === "bug").length;
+const formatDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+const jsonLd = [
+  {
+    "@type": "CollectionPage",
+    "@id": `${url}#page`,
+    name: "Reader corrections",
+    url,
+    author: { "@id": personId },
+    isPartOf: { "@id": `${site.url}/#website` },
+    hasPart: readerFixes.map((f) => ({
+      "@type": "BlogPosting",
+      "@id": `${new URL(`/blog/${f.post}/`, site.url).href}#article`,
+      headline: f.postTitle,
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="Reader corrections"
+  description="Bugs and gaps readers found in Ali Ahmed's tested code, each reproduced before the post was changed, with the reader credited."
+  pageClass="page--fixes"
+  jsonLd={jsonLd}
+>
+  <PageHero
+    title="Reader corrections"
+    lead={`The code in my posts is code I ran. Readers still find things my tests missed: ${bugs} bugs so far, plus additions. Each one was reproduced before the post changed, and the reader is credited in the post.`}
+  />
+
+  <ol class="fixes">
+    {
+      readerFixes.map((f) => (
+        <li>
+          <p class="meta">
+            {f.kind === "bug" ? "Bug" : "Addition"} · fixed {formatDate(f.date)} · raised on {f.where} by{" "}
+            {f.readerUrl ? <ExternalLink href={f.readerUrl}>{f.reader}</ExternalLink> : f.reader}
+          </p>
+          <h2>
+            <a href={`/blog/${f.post}/`}>{f.postTitle}</a>
+          </h2>
+          <dl>
+            <dt>What they found</dt>
+            <dd>{f.found}</dd>
+            <dt>How I checked it</dt>
+            <dd>{f.verified}</dd>
+            <dt>What changed</dt>
+            <dd>{f.changed}</dd>
+          </dl>
+        </li>
+      ))
+    }
+  </ol>
+
+  <p class="ask">
+    Found something wrong in a post? Reply where you read it, or email <a href={`mailto:${site.email}`}>{site.email}</a>. If it reproduces, it gets
+    fixed and you get credited here.
+  </p>
+</BaseLayout>
+
+<style>
+  .fixes {
+    display: grid;
+    gap: 2.4rem;
+    max-width: 72ch;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .meta {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  h2 {
+    margin: 0.3rem 0 0.8rem;
+    font-size: 1.2rem;
+    line-height: 1.35;
+  }
+
+  dl {
+    margin: 0;
+  }
+
+  dt {
+    margin-top: 0.7rem;
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0.2rem 0 0;
+    line-height: 1.65;
+  }
+
+  .ask {
+    max-width: 72ch;
+    margin-top: 2.6rem;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+</style>

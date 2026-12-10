@@ -4309,7 +4309,10 @@ export function FigGatherDeadline() {
     <Frame kicker="Python asyncio · 5 tasks of 20–500 ms, 200 ms deadline" title="A deadline for the whole batch, without losing what finished">
       <div style={{ display: "grid", gridTemplateColumns: "580px 450px 1fr", fontFamily: sans, columnGap: 32 }}>
         {["Pattern", "Results you keep", "The 2 slow tasks"].map((h) => (
-          <div key={h} style={{ fontSize: 22, color: color.faint, fontFamily: mono, textTransform: "uppercase", letterSpacing: 2, paddingBottom: 12 }}>
+          <div
+            key={h}
+            style={{ fontSize: 22, color: color.faint, fontFamily: mono, textTransform: "uppercase", letterSpacing: 2, paddingBottom: 12 }}
+          >
             {h}
           </div>
         ))}
@@ -4430,6 +4433,36 @@ export function FigAgeShortcuts() {
   );
 }
 
+/* Reader fixes ------------------------------------------------------------------------------------------ */
+export function FigReaderFixes() {
+  const rows: [string, string, string, string][] = [
+    ["BullMQ requeue", "jobs only get lost", "a job that throws", "c2: 0 runs after 2 boots → 1 run"],
+    ["MX check", "DNS answers or says no", "SERVFAIL on the A lookup", "invalid → unknown"],
+    ["Upload check", "small test files", "a 10 MB upload", "10,240 KB read → 64 KB"],
+    ["Duplicate domains", "one site per domain", "Google Sites, Facebook", "google.com shared → no key"],
+  ];
+  const head = { fontFamily: mono, fontSize: 19, letterSpacing: 2, textTransform: "uppercase", color: color.muted, paddingBottom: 14 } as const;
+  const cell = { fontSize: 27, padding: "20px 14px 20px 0", borderTop: `1px solid ${color.line}`, lineHeight: 1.3 } as const;
+  return (
+    <Frame kicker="4 bugs in one week, all from readers" title="What my tests assumed, and what readers tried">
+      <div style={{ display: "grid", gridTemplateColumns: "250px 1fr 1fr 1.25fr", fontFamily: sans }}>
+        <div style={head}>Post</div>
+        <div style={head}>My tests assumed</div>
+        <div style={head}>Reader tried</div>
+        <div style={{ ...head, color: color.accent }}>Before → after the fix</div>
+        {rows.map(([post, assumed, tried, result]) => (
+          <div key={post} style={{ display: "contents" }}>
+            <div style={{ ...cell, color: color.ink, fontWeight: 600 }}>{post}</div>
+            <div style={{ ...cell, color: color.muted }}>{assumed}</div>
+            <div style={{ ...cell, color: color.warm }}>{tried}</div>
+            <div style={{ ...cell, color: color.ink, background: color.accentDim, paddingLeft: 14 }}>{result}</div>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  );
+}
+
 export const figures = [
   { id: "fig-passport-ocr-vs-nfc", component: FigOcrVsNfc },
   { id: "fig-kyc-data-retention", component: FigKycRetention },
@@ -4508,6 +4541,7 @@ export const figures = [
   { id: "fig-jwks-local", component: FigJwksLocal },
   { id: "fig-test-assumptions", component: FigTestAssumptions },
   { id: "fig-fk-index", component: FigFkIndex },
+  { id: "fig-reader-fixes", component: FigReaderFixes },
   { id: "fig-xff-hops", component: FigXffHops },
   { id: "fig-migration-history", component: FigMigrationHistory },
   { id: "fig-rls-delete", component: FigRlsDelete },

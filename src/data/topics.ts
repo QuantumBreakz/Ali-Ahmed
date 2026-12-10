@@ -376,7 +376,12 @@ export const topics: Topic[] = [
       },
       {
         heading: "Data from the web and from people",
-        posts: ["check-email-domain-mx-records-nodejs", "duplicate-company-detection-domain-name", "field-locks-scraper-human-edits"],
+        posts: [
+          "check-email-domain-mx-records-nodejs",
+          "duplicate-company-detection-domain-name",
+          "field-locks-scraper-human-edits",
+          "readers-found-bugs-in-tested-code",
+        ],
       },
       {
         heading: "Running servers",
