@@ -36,10 +36,10 @@ const portfolioPages = [
     description: "Check a Pakistani CNIC number's format and read its region and gender digits, in the browser.",
   },
   {
-    label: "IBAN, routing number and card checker",
+    label: "IBAN, UK sort code and card checker",
     path: "/tools/iban-checker/",
     description:
-      "Validate IBAN mod-97 check digits and country length, a US routing number or CLABE 3-7-1 digit, or a card number's Luhn digit, in the browser.",
+      "Check IBAN mod-97 and length, UK sort code and account number (Vocalink modulus checking), US routing numbers, CLABE and card Luhn digits, in the browser.",
   },
   { label: "Contact", path: "/contact/", description: pageDescriptions.contact },
   { label: "Reader corrections", path: "/fixes/", description: "Bugs readers found in my tested code, each reproduced, fixed and credited." },

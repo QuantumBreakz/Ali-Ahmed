@@ -1,0 +1,118 @@
+---
+title: "UK sort code and account number validation: how modulus checking works, tested on all 34 Vocalink cases"
+seoTitle: "UK sort code and account number checker: modulus checks"
+description: "How to validate a UK sort code and account number with Vocalink's modulus checking: the weight table, the standard mod 10, mod 11 and double alternate checks, the 14 exceptions, and what a pass does and doesn't prove. A JavaScript implementation that passes all 34 test cases in the specification, plus measured catch rates for typos and swapped digits."
+metaDescription: "Check a UK sort code and account number with Vocalink modulus checking: mod 10, mod 11, double alternate and 14 exceptions. Passes all 34 spec tests."
+publishedAt: 2026-12-15
+tags: [Fintech, Node.js, JavaScript, KYC]
+---
+
+A UK bank account is a **6-digit sort code** plus an **8-digit account number**, and there's no single check digit. Instead, **Vocalink**, which operates much of the UK's payment infrastructure, publishes a **weight table**: for each range of sort codes it says which check to run on the account number (a **standard modulus 10** or **modulus 11** check, a **double alternate** check, or two of them), with which weights, plus one of **14 exceptions** for particular banks. A pass means the account number is **possible** for that sort code, not that the account exists. I implemented the current specification (v9.20, November 2026) in JavaScript, and it passes **all 34 test cases** in the spec. Then I measured what the checks catch. A single modulus 11 check caught **every single wrong digit and every swap of two neighbouring digits**, while **8.6%** of random 8-digit numbers still passed. With two checks, only **0.95%** of random numbers got through. And in sort code ranges marked "exception 6", **5.7%** of random numbers pass, because anything that looks like a foreign currency account can't be checked at all.
+
+![What each UK modulus check lets through, measured with Vocalink's v9.20 weight table. Standard mod 11 (sort code 107999): 8.6% of random 8-digit account numbers pass; 100% of single wrong digits and 100% of swapped neighbours are caught. Standard mod 10 with weights 7 1 3 (089999): 10.5% pass, 100% of wrong digits caught, 89.5% of swaps. Double alternate (040003): 10.1% pass, 94.5% of wrong digits and 93.9% of swaps caught. Mod 11 then double alternate (040024): 0.95% pass, 100% and 100%. The same two checks with exception 6 (202959): 5.7% pass, because accounts that look like foreign currency are skipped.](/figures/uk-modulus.webp)
+
+_Each row is one sort code from the real weight table, tested with 200,000 random account numbers and every typo of 3,000 valid ones._
+
+## What does a sort code and account number check prove?
+
+Only that the two numbers are **consistent with each other**: a mistyped digit usually breaks the check. It does **not** prove that the account is open, or that it belongs to the person you're paying. Vocalink's own specification puts it plainly: a valid result means the account number is possible for the sorting code, not necessarily in use. For "is this the right person's account?", UK banks use **Confirmation of Payee**, which checks the name against the account. Modulus checking is the cheap first step that catches typos before you get that far.
+
+It's the same idea as the check digits in [IBANs and card numbers](/blog/luhn-iban-check-digits/), except that the UK has no single formula. The rule depends on the bank, so you need the table. The comparison with other countries' account numbers is in [which bank numbers have a check digit](/blog/bank-routing-number-checksum/).
+
+## What are the three check methods?
+
+Write the sort code and account number as one 14-digit string, `uvwxyz abcdefgh`, and multiply each digit by the weight the table gives for its position.
+
+| Method           | How the 14 products are added                                 | Valid when            |
+| ---------------- | ------------------------------------------------------------- | --------------------- |
+| Standard mod 11  | add the products                                              | total divisible by 11 |
+| Standard mod 10  | add the products                                              | total divisible by 10 |
+| Double alternate | add the **digits** of the products (14 becomes 1 + 4), mod 10 | total divisible by 10 |
+
+The weights matter as much as the method. Many rows give the sort code digits a weight of 0, so only the account number counts. The double alternate weights usually alternate 2 and 1, like the Luhn check for cards, but not always, which is why the spec says to always take weights from the table rather than work them out.
+
+## Which check applies to a sort code?
+
+The weight table, `valacdos.txt`, has **1,172 rows**. Each row is a sort code range, a method, 14 weights and an optional exception number. A sort code matches **zero, one or two rows**:
+
+![Which checks run. Find the sort code's rows in the weight table: 1,172 rows, and a sort code matches 0, 1 or 2 of them. No rows: the account can't be checked; the table's ranges cover 23.5% of all six-digit codes. One row: that one check must pass. Two rows: both must pass, except that with exceptions 2 and 9, 10 and 11, or 12 and 13, either one is enough.](/figures/uk-modulus-flow.webp)
+
+- **No rows:** there's no rule, so the account number can't be checked. The specification says to treat it as valid unless something else says otherwise. In a user interface, "can't be checked" is more honest than "valid".
+- **One row:** run that check.
+- **Two rows:** run the first, then the second, and both must pass, unless the exception pair says either one is enough.
+
+Across the whole table, 927 rows are mod 11, 195 double alternate and 50 mod 10.
+
+## How do you implement it?
+
+```js title="ukmodulus.mjs: one check"
+// digits: sort code + account number, 14 characters. w: the 14 weights from the table row.
+function total(alg, w, digits, ex) {
+  let t = 0;
+  for (let i = 0; i < 14; i++) {
+    const p = Number(digits[i]) * w[i];
+    t += alg === "DBLAL" ? Math.floor(p / 10) + (p % 10) : p; // double alternate adds the digits of each product
+  }
+  return ex === 1 ? t + 27 : t; // exception 1 adds 27 before dividing
+}
+```
+
+```js title="ukmodulus.mjs: deciding with one or two rows"
+const rows = table.filter((r) => sc >= r.from && sc <= r.to).slice(0, 2);
+if (rows.length === 0) return "unchecked";
+
+const first = pass(rows[0]); // pass() applies the row's exception, then total() % 10 or 11
+if (rows.length === 1) return first || exception14Retry(rows[0]) ? "valid" : "invalid";
+
+const either = [2, 10, 12].includes(rows[0].ex); // 2 and 9, 10 and 11, 12 and 13
+if (first && either) return "valid";
+if (!first && !either) return "invalid";
+if (rows[1].ex === 3 && (c === 6 || c === 9)) return "valid"; // exception 3 skips the second check
+return pass(rows[1]) ? "valid" : "invalid";
+```
+
+The full module, with every exception, is about 100 lines. It runs in the browser in the [IBAN and UK sort code checker](/tools/iban-checker/), which loads Vocalink's weight table only when you check a UK number.
+
+## Which exceptions trip people up?
+
+Fourteen exceptions sound like a lot, but most are a one-line change. These are the ones that broke my first attempt or that I had to read twice:
+
+- **Exception 6 (foreign currency):** if the first account digit is 4 to 8 and the last two digits are equal, the account is treated as foreign currency and **can't be checked**. That's half of all first digits times one in ten last-digit pairs: about **5%** of random numbers, which is why those ranges let 5.7% through.
+- **Exceptions 2 and 9 (Lloyds euro accounts):** if the first check fails, run the second with the sort code replaced by **309634**, the sort code where those accounts actually live. Either check passing is enough. Exception 2 also swaps in different weights when the first account digit isn't 0.
+- **Exception 5:** some sort codes are first **substituted** using a separate 21-line table (`scsubtab.txt`), and the check digit is compared directly: for mod 11, a remainder of 1 is always invalid, and otherwise 11 minus the remainder must equal the seventh account digit.
+- **Exception 14 (Coutts):** if the mod 11 check fails and the last digit is 0, 1 or 9, drop that digit, put a 0 at the front, and check again.
+- **Exceptions 10 and 11, 12 and 13:** pairs where **either** check passing is enough. Getting "both must pass" wrong here rejects real accounts.
+- **Exception 3:** skip the second check entirely when the third account digit is 6 or 9.
+
+Account numbers that aren't 8 digits need converting first. Six- and seven-digit ones get leading zeros. Ten-digit NatWest numbers use their **last** eight digits, while Co-operative Bank and Leeds Building Society use their **first** eight. Santander's 9-digit accounts move a digit into the sort code. These rules depend on the bank, so the checker asks for 6 to 8 digits rather than guessing.
+
+## What did the tests show?
+
+```text title="modcheck.mjs and stats.mjs output"
+34/34 spec test cases pass; 1172 weight rows, 21 substitutions
+MOD10 only (089999): random 8-digit numbers passing 10.50%; one-digit typos caught 100.00%; adjacent swaps caught 89.46%
+MOD11 only (107999): random 8-digit numbers passing 8.60%; one-digit typos caught 100.00%; adjacent swaps caught 100.00%
+DBLAL only (040003): random 8-digit numbers passing 10.12%; one-digit typos caught 94.46%; adjacent swaps caught 93.89%
+MOD11 + DBLAL (040024): random 8-digit numbers passing 0.95%; one-digit typos caught 100.00%; adjacent swaps caught 100.00%
+MOD11 + DBLAL, exception 6 (202959): random 8-digit numbers passing 5.74%
+```
+
+- **The 34 specification cases** cover every method and exception, including the ones that must fail. All pass, and the TypeScript version on the site passes the same 34.
+- **Mod 11 is the strongest single check.** The weights 8 down to 1 are all non-zero and below 11, so a single wrong digit or a swap of two neighbours always changes the remainder.
+- **Mod 10 with weights 7, 1, 3 misses some swaps**, the same weakness as US routing numbers: swapping two neighbouring digits that differ by 5 leaves the total's last digit unchanged.
+- **Double alternate catches a bit less** with this sort code's weights (2, 1, then 8 down to 1): adding the digits of each product maps some different digits to the same sum, so a few typos and swaps leave the total unchanged.
+- **The rows-cover-23.5% number** is out of every possible six-digit code, most of which aren't issued sort codes. It's a reminder that "no rule" is common, not a sign of a bad sort code. To know whether a sort code exists at all, you need the industry sorting code directory (the EISCD), which isn't freely available.
+
+## How often does the table change?
+
+The specification has been revised more than 100 times since 2005, mostly to add or remove sort code ranges as banks open, merge and move accounts. Version 9.20 is dated 4 November 2026. Anything that bundles `valacdos.txt` goes stale, so ship the table as data you can replace, not as code, and record which version you're using.
+
+## Summary
+
+- A UK sort code and account number are checked with **Vocalink's weight table**: the sort code picks **zero, one or two** checks (mod 10, mod 11 or double alternate), plus one of **14 exceptions**.
+- A pass means the account number is **possible** for that sort code. **Confirmation of Payee** is what checks the name.
+- In the tests, **mod 11 caught every single wrong digit and every swapped pair**; two checks let **under 1%** of random numbers through.
+- **Exception 6** skips accounts that look like foreign currency, about **1 in 20** random numbers in those ranges.
+- Treat "no rule for this sort code" as **can't be checked**, convert 9- and 10-digit account numbers with the bank's own rule, and **keep the table up to date**.
+
+Try it on your own numbers in the [IBAN and UK sort code checker](/tools/iban-checker/), and see how a payment's other identity checks fit together in [how KYC identity verification works](/blog/how-kyc-identity-verification-works/).

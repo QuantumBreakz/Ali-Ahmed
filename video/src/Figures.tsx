@@ -4463,6 +4463,82 @@ export function FigReaderFixes() {
   );
 }
 
+/* UK modulus checking ------------------------------------------------------------------------------------- */
+export function FigUkModulus() {
+  const rows: [string, string, string, string][] = [
+    ["Standard mod 11 (107999)", "8.6%", "100%", "100%"],
+    ["Standard mod 10, weights 7 1 3 (089999)", "10.5%", "100%", "89.5%"],
+    ["Double alternate (040003)", "10.1%", "94.5%", "93.9%"],
+    ["Mod 11 then double alternate (040024)", "0.95%", "100%", "100%"],
+    ["Same two checks with exception 6 (202959)", "5.7%", "n/a", "n/a"],
+  ];
+  const head = {
+    fontFamily: mono,
+    fontSize: 18,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    color: color.muted,
+    paddingBottom: 14,
+    paddingRight: 18,
+    lineHeight: 1.3,
+  } as const;
+  const cell = { fontSize: 28, padding: "18px 14px 18px 0", borderTop: `1px solid ${color.line}` } as const;
+  return (
+    <Frame kicker="UK sort code + account number, Vocalink v9.20" title="What each modulus check lets through">
+      <div style={{ display: "grid", gridTemplateColumns: "1.7fr 1fr 1fr 1fr", fontFamily: sans }}>
+        <div style={head}>Check (example sort code)</div>
+        <div style={{ ...head, color: color.warm }}>Random numbers passing</div>
+        <div style={{ ...head, color: color.accent }}>Wrong digit caught</div>
+        <div style={{ ...head, color: color.accent }}>Swapped pair caught</div>
+        {rows.map(([name, rand, typo, swap], i) => (
+          <div key={name} style={{ display: "contents" }}>
+            <div style={{ ...cell, color: color.ink }}>{name}</div>
+            <div style={{ ...cell, color: i === 4 ? color.warm : color.ink, fontFamily: mono }}>{rand}</div>
+            <div style={{ ...cell, color: color.ink, fontFamily: mono }}>{typo}</div>
+            <div style={{ ...cell, color: color.ink, fontFamily: mono }}>{swap}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: 26, fontFamily: sans, fontSize: 24, color: color.muted }}>
+        Exception 6 ranges skip accounts that look like foreign currency (first digit 4 to 8, last two equal): about 1 in 20 random numbers.
+      </div>
+    </Frame>
+  );
+}
+
+export function FigUkModulusFlow() {
+  const box = (label: string, sub: string, tone: "ink" | "accent" | "warm" | "muted") => (
+    <div
+      style={{
+        border: `2px solid ${tone === "accent" ? color.accent : tone === "warm" ? color.warm : color.line}`,
+        background: tone === "accent" ? color.accentDim : tone === "warm" ? color.warmDim : "transparent",
+        borderRadius: 14,
+        padding: "18px 22px",
+        fontFamily: sans,
+      }}
+    >
+      <div style={{ fontSize: 30, color: color.ink, fontWeight: 600 }}>{label}</div>
+      <div style={{ fontSize: 23, color: color.muted, marginTop: 6, lineHeight: 1.3 }}>{sub}</div>
+    </div>
+  );
+  const arrow = <div style={{ fontFamily: mono, fontSize: 34, color: color.muted, textAlign: "center" }}>↓</div>;
+  return (
+    <Frame kicker="Which checks run" title="The sort code picks the rule; the account number is checked against it">
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 26, alignItems: "start" }}>
+        <div style={{ gridColumn: "1 / span 3" }}>
+          {box("Find the sort code's rows in the weight table", "1,172 rows; a sort code matches 0, 1 or 2 of them", "ink")}
+        </div>
+        <div>{arrow}</div>
+        <div>{arrow}</div>
+        <div>{arrow}</div>
+        {box("No rows", "Can't be checked. The table's ranges cover 23.5% of all six-digit codes", "muted")}
+        {box("One row", "One check (mod 10, mod 11 or double alternate) must pass", "accent")}
+        {box("Two rows", "Both must pass. With exceptions 2 and 9, 10 and 11, or 12 and 13, either one is enough", "warm")}
+      </div>
+    </Frame>
+  );
+}
+
 export const figures = [
   { id: "fig-passport-ocr-vs-nfc", component: FigOcrVsNfc },
   { id: "fig-kyc-data-retention", component: FigKycRetention },
@@ -4542,6 +4618,8 @@ export const figures = [
   { id: "fig-test-assumptions", component: FigTestAssumptions },
   { id: "fig-fk-index", component: FigFkIndex },
   { id: "fig-reader-fixes", component: FigReaderFixes },
+  { id: "fig-uk-modulus", component: FigUkModulus },
+  { id: "fig-uk-modulus-flow", component: FigUkModulusFlow },
   { id: "fig-xff-hops", component: FigXffHops },
   { id: "fig-migration-history", component: FigMigrationHistory },
   { id: "fig-rls-delete", component: FigRlsDelete },

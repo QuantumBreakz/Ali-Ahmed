@@ -9,10 +9,10 @@ const jsonLd = [
   {
     "@type": "WebApplication",
     "@id": `${url}#app`,
-    name: "IBAN, routing number and card number checker",
+    name: "IBAN, UK sort code, routing number and card number checker",
     url,
     description:
-      "Validate an IBAN with the ISO 7064 mod-97 check and the country's length, a US ABA routing number or Mexican CLABE with the 3-7-1 check, or a payment card number with the Luhn check. Runs in your browser.",
+      "Validate an IBAN with the ISO 7064 mod-97 check and the country's length, a UK sort code and account number with Vocalink modulus checking, a US ABA routing number or Mexican CLABE with the 3-7-1 check, or a payment card number with the Luhn check. Runs in your browser.",
     applicationCategory: "DeveloperApplication",
     operatingSystem: "Any",
     isAccessibleForFree: true,
@@ -22,27 +22,28 @@ const jsonLd = [
 ---
 
 <BaseLayout
-  title="IBAN, routing number and card checker: mod-97, ABA, Luhn"
-  description="Check an IBAN's mod-97 check digits and length, a US routing number or Mexican CLABE's 3-7-1 check digit, or a card number's Luhn check digit, and see why a number fails. Runs in your browser."
+  title="IBAN, UK sort code and card checker: mod-97, modulus, Luhn"
+  description="Check an IBAN's mod-97 check digits and length, a UK sort code and account number with Vocalink modulus checking, a US routing number or Mexican CLABE's 3-7-1 check digit, or a card number's Luhn check digit, and see why a number fails. Runs in your browser."
   pageClass="page--tool"
   footerVariant="compact"
   jsonLd={jsonLd}
 >
   <PageHero
-    title="IBAN, routing number and card checker"
-    lead="Paste an IBAN, a US routing number, a CLABE or a card number. The check digits are recalculated in your browser; nothing is sent or stored."
+    title="IBAN, UK sort code, routing number and card checker"
+    lead="Paste an IBAN, a UK sort code and account number, a US routing number, a CLABE or a card number. The check digits are recalculated in your browser; nothing is sent or stored."
   />
 
   <section class="tool" aria-labelledby="num-label">
-    <label id="num-label" for="num-input">IBAN, routing number, CLABE or card number</label>
+    <label id="num-label" for="num-input">IBAN, UK sort code and account number, routing number, CLABE or card number</label>
     <input id="num-input" type="text" autocomplete="off" spellcheck="false" aria-describedby="num-hint" />
     <p id="num-hint" class="tool__hint">
-      An IBAN starts with a country code, like PK36 SCBL 0000 0011 2345 6702. A US routing number is 9 digits, a Mexican CLABE 18, and a card number
-      12 to 19. Spaces and dashes are ignored.
+      An IBAN starts with a country code, like PK36 SCBL 0000 0011 2345 6702. For a UK account, type the sort code then the account number, like
+      20-00-00 12345678. A US routing number is 9 digits, a Mexican CLABE 18, and a card number 12 to 19. Spaces and dashes are ignored.
     </p>
     <div class="tool__actions">
       <button type="button" id="num-check" class="tool__primary">Check</button>
       <button type="button" class="tool__sample" data-sample="PK36SCBL0000001123456702">Try an example IBAN</button>
+      <button type="button" class="tool__sample" data-sample="10-79-99 88837491">Try a UK sort code</button>
       <button type="button" class="tool__sample" data-sample="021000021">Try a routing number</button>
       <button type="button" class="tool__sample" data-sample="4111 1111 1111 1111">Try a test card number</button>
     </div>
@@ -55,6 +56,12 @@ const jsonLd = [
       <strong>IBAN:</strong> the first four characters move to the end, every letter becomes a number (A = 10 to Z = 35), and the result must leave a remainder
       of 1 when divided by 97 (ISO 7064 mod 97-10). The length must also match the country: 24 characters for Pakistan, 22 for the UK and Germany, 23 for
       the UAE. The mod-97 check catches every single wrong character and every swap of two adjacent ones.
+    </p>
+    <p>
+      <strong>UK sort code and account number:</strong> Vocalink's weight table says which check applies to each sort code range: a standard modulus 10
+      or 11 check, a double alternate check, or two of them, plus 14 exceptions for particular banks. The check here implements Vocalink's specification
+      (v9.20) and passes all 34 of its test cases. A sort code with no rule can't be checked, and a pass doesn't mean the account exists: that is what Confirmation
+      of Payee is for.
     </p>
     <p>
       <strong>US routing numbers and Mexican CLABEs:</strong> each digit is multiplied by 3, 7, 1, 3, 7, 1 and so on, and the total must be a multiple of
@@ -71,6 +78,9 @@ const jsonLd = [
     <h2>Learn more</h2>
     <ul>
       <li><a href="/blog/luhn-iban-check-digits/">Luhn and IBAN check digits explained, with Python code</a></li>
+      <li>
+        <a href="/blog/uk-sort-code-account-number-modulus-check/">UK sort code and account number checking</a>: how Vocalink modulus checking works
+      </li>
       <li><a href="/blog/bank-routing-number-checksum/">Routing number and account number check digits</a>: which bank numbers have one</li>
       <li><a href="/tools/mrz-checker/">MRZ checker</a> for passports and ID cards</li>
       <li><a href="/tools/cnic-validator/">CNIC number checker</a> for Pakistani identity card numbers</li>
@@ -83,6 +93,20 @@ const jsonLd = [
 
 <script>
   import { abaOk, checkCard, checkIban, clabeOk } from "../../lib/idchecks";
+  import { checkUkAccount, parseSubstitutions, parseWeights } from "../../lib/ukmodulus";
+
+  // Vocalink's weight table (109 KB) is only fetched the first time a UK number is checked.
+  let ukData: Promise<[ReturnType<typeof parseWeights>, Record<string, string>]> | undefined;
+  const loadUk = () =>
+    (ukData ??= Promise.all([
+      fetch("/tools/data/valacdos.txt")
+        .then((r) => r.text())
+        .then(parseWeights),
+      fetch("/tools/data/scsubtab.txt")
+        .then((r) => r.text())
+        .then(parseSubstitutions),
+    ]));
+  const UK = /^(\d{2})[-\s]?(\d{2})[-\s]?(\d{2})[\s,/]+(\d[\d\s-]{4,12}\d)$/;
 
   const input = document.querySelector<HTMLInputElement>("#num-input")!;
   const out = document.querySelector<HTMLDivElement>("#num-result")!;
@@ -99,12 +123,23 @@ const jsonLd = [
     out.append(dl);
   };
 
-  function run() {
+  async function run() {
     out.replaceChildren();
     const value = input.value.trim();
     if (!value) return;
     try {
-      if (/^[a-z]{2}/i.test(value)) {
+      const uk = value.match(UK);
+      if (uk) {
+        const [table, subs] = await loadUk();
+        const r = checkUkAccount(uk[1] + uk[2] + uk[3], uk[4], table, subs);
+        const head =
+          r.status === "valid" ? "Valid UK account number for this sort code. " : r.status === "unchecked" ? "Can't be checked. " : "Not valid. ";
+        show(head + r.reason, r.status !== "invalid", [
+          ["Sort code", r.sortCode.replace(/(\d{2})(\d{2})(\d{2})/, "$1-$2-$3")],
+          ["Account number", r.account || "?"],
+          ["Checks for this sort code", r.checks.join(", then ") || "none"],
+        ]);
+      } else if (/^[a-z]{2}/i.test(value)) {
         const r = checkIban(value);
         const problems = [!r.checksumOk && "the mod-97 check digits don't match", !r.lengthOk && `the length is wrong for ${r.country}`].filter(
           Boolean
@@ -144,13 +179,13 @@ const jsonLd = [
     }
   }
 
-  document.querySelector("#num-check")!.addEventListener("click", run);
+  document.querySelector("#num-check")!.addEventListener("click", () => void run());
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") run();
+    if (e.key === "Enter") void run();
   });
   for (const b of document.querySelectorAll<HTMLButtonElement>(".tool__sample"))
     b.addEventListener("click", () => {
       input.value = b.dataset.sample!;
-      run();
+      void run();
     });
 </script>

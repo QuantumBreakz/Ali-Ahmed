@@ -25,7 +25,7 @@ _The whole check fits on one line: weights 3, 7, 1, and the total must end in 0.
 | IFSC                       | India          | 11 chars  | none (the fifth character is always 0)      | nothing beyond the format                 |
 | Card number (PAN)          | everywhere     | 12–19     | Luhn                                        | the card number was typed correctly       |
 
-The pattern: an identifier that many systems share, like a bank code, a cross-border account or a card, gets a checksum. A purely domestic account number usually doesn't. In Pakistan, for example, the account number inside the IBAN has no published checksum, but the 24-character **PK IBAN** around it does. So validate the IBAN, not the bare account number. [Luhn and IBAN check digits](/blog/luhn-iban-check-digits/) covers those two algorithms in detail.
+The pattern: an identifier that many systems share, like a bank code, a cross-border account or a card, gets a checksum. A purely domestic account number usually doesn't. In Pakistan, for example, the account number inside the IBAN has no published checksum, but the 24-character **PK IBAN** around it does. So validate the IBAN, not the bare account number. [Luhn and IBAN check digits](/blog/luhn-iban-check-digits/) covers those two algorithms in detail. UK sort codes and account numbers work differently again: see [how UK modulus checking works](/blog/uk-sort-code-account-number-modulus-check/).
 
 ## How do you validate a routing number in Python?
 
@@ -104,7 +104,7 @@ Because the 18th position falls on weight 1, this is identical to "the 3-7-1 tot
 
 No. A check digit proves the number was **typed consistently**, nothing more. Roughly 1 in 10 random 9-digit strings passes the routing check, and a CLABE can pass for an account that was closed years ago. To know an account exists and belongs to the person, you need the bank: a micro-deposit, an open-banking account check, or a name-match service where the country has one. The check digit's job is to reject typos **before** you spend a verification call or a failed payment on them. That's the same role as in [CNIC validation](/blog/pakistan-cnic-number-validation/), where there isn't even a check digit to lean on.
 
-To try any of these without code, the [IBAN, routing number and card checker](/tools/iban-checker/) runs the same checks in your browser. It accepts a 9-digit routing number, an 18-digit CLABE, an IBAN or a card number.
+To try any of these without code, the [IBAN, UK sort code and card checker](/tools/iban-checker/) runs the same checks in your browser. It accepts a 9-digit routing number, an 18-digit CLABE, an IBAN or a card number.
 
 ## Summary
 

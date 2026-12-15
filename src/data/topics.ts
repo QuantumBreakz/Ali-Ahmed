@@ -62,6 +62,7 @@ export const topics: Topic[] = [
           "pakistan-cnic-number-validation",
           "luhn-iban-check-digits",
           "bank-routing-number-checksum",
+          "uk-sort-code-account-number-modulus-check",
         ],
       },
       {
