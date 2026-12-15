@@ -53,7 +53,8 @@ jobs:
       - name: Audit dependencies before running their code
         run: |
           node scripts/audit-dependencies.mjs
-          npm audit signatures
+          # The registry's attestation endpoint sometimes answers "OK" instead of JSON; retry, but never skip the check.
+          for attempt in 1 2 3; do npm audit signatures && break; if [ "$attempt" = 3 ]; then exit 1; fi; echo "npm audit signatures failed, retrying"; sleep 20; done
           node --test scripts/security-checks.test.mjs
 
       - name: Run approved dependency install scripts
@@ -103,7 +104,8 @@ jobs:
           npm install --global --ignore-scripts npm@11.16.0
           npm ci --ignore-scripts
           node scripts/audit-dependencies.mjs
-          npm audit signatures
+          # The registry's attestation endpoint sometimes answers "OK" instead of JSON; retry, but never skip the check.
+          for attempt in 1 2 3; do npm audit signatures && break; if [ "$attempt" = 3 ]; then exit 1; fi; echo "npm audit signatures failed, retrying"; sleep 20; done
           npm rebuild
 
       - name: Build the site
@@ -136,7 +138,8 @@ jobs:
           npm install --global --ignore-scripts npm@11.16.0
           npm ci --ignore-scripts
           node scripts/audit-dependencies.mjs
-          npm audit signatures
+          # The registry's attestation endpoint sometimes answers "OK" instead of JSON; retry, but never skip the check.
+          for attempt in 1 2 3; do npm audit signatures && break; if [ "$attempt" = 3 ]; then exit 1; fi; echo "npm audit signatures failed, retrying"; sleep 20; done
           npm rebuild
 
       - name: Install Chromium
@@ -170,7 +173,8 @@ jobs:
           cd "$RUNNER_TEMP/pages-cli"
           npm install --ignore-scripts --save-exact wrangler@4.129.0
           npm audit
-          npm audit signatures
+          # The registry's attestation endpoint sometimes answers "OK" instead of JSON; retry, but never skip the check.
+          for attempt in 1 2 3; do npm audit signatures && break; if [ "$attempt" = 3 ]; then exit 1; fi; echo "npm audit signatures failed, retrying"; sleep 20; done
           ./node_modules/.bin/wrangler --version
 
       - name: Download this run's verified assets
