@@ -1,0 +1,112 @@
+---
+title: "The Verhoeff check digit, explained with Python: how Aadhaar numbers catch typos Luhn misses"
+seoTitle: "Verhoeff algorithm explained, with Python code"
+description: "How the Verhoeff check digit works (the dihedral group D5, a permutation table and an inverse table), how to compute and validate it in Python, and how it compares with Luhn on 12-digit numbers like Aadhaar: tested on every single-digit error, swap, twin error and jump swap of 3,000 numbers."
+metaDescription: "Verhoeff check digit in Python: the D5 table, permutation and inverse. Tested: it catches every typo and swap, and 94% of jump swaps that Luhn misses entirely."
+publishedAt: 2026-12-16
+tags: [Python, KYC, Security]
+---
+
+The **Verhoeff algorithm** computes a single check digit, like Luhn, but with arithmetic that doesn't treat digits as plain numbers. Each digit goes through a **permutation** that depends on its position, and the digits are combined with the multiplication table of the **dihedral group D5**, a group in which `a·b` isn't always `b·a`. That non-commutativity is the point: swapping two digits changes the result. India's 12-digit **Aadhaar** number ends in a Verhoeff check digit, and I used the same check in [Dacty](/blog/kyc-selfie-id-face-match/), an on-device age-proof app, to reject mistyped Aadhaar numbers before anything else ran. I tested both algorithms on every error of four kinds in 3,000 random 12-digit numbers. Verhoeff caught **every single wrong digit and every swap of two neighbours**. Luhn missed **2.1% of neighbour swaps** and caught **none of the "jump swaps"** (123 written as 321), where Verhoeff caught **94.3%**.
+
+![Verhoeff catches what Luhn can't, on 12-digit numbers with every error of each kind applied to 3,000 of them. One wrong digit: Verhoeff 100%, Luhn 100%. Two neighbours swapped: Verhoeff 100%, Luhn 97.9%. Same digit pair changed (11 to 22): Verhoeff 95.5%, Luhn 93.2%. Jump swap (123 to 321): Verhoeff 94.3%, Luhn 0%. A random 12-digit number passes 10.0% of the time with either.](/figures/verhoeff.webp)
+
+_Both are one-digit checks, so a random number passes 1 time in 10 either way. The difference is which typos they notice._
+
+## How does the Verhoeff algorithm work?
+
+It uses three small tables:
+
+| Table                | Size    | What it does                                                                                               |
+| -------------------- | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `D` (multiplication) | 10 × 10 | Combines the running value with the next digit using D5's multiplication, where order matters              |
+| `P` (permutation)    | 8 × 10  | Scrambles each digit according to its position from the right; row 1 is applied repeatedly to get the rest |
+| `INV` (inverse)      | 10      | Turns the final value into the check digit that brings the whole number back to 0                          |
+
+To validate, walk the number **from the right**, permute each digit by its position, and fold it into the running value with `D`. The number is valid when the result is 0. To compute a check digit, do the same over the payload with every position shifted by one, then look up the inverse.
+
+## How do you compute and validate it in Python?
+
+```python title="verhoeff.py"
+D = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
+    [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
+    [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+    [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+    [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
+    [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
+    [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+    [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
+    [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+]
+P = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5, 7, 6, 2, 8, 3, 0, 9, 4]]
+for i in range(2, 8):
+    P.append([P[1][P[i - 1][j]] for j in range(10)])  # each row is row 1 applied once more
+INV = [0, 4, 3, 2, 1, 5, 6, 7, 8, 9]
+
+def verhoeff_valid(number: str) -> bool:
+    c = 0
+    for i, ch in enumerate(reversed(number)):
+        c = D[c][P[i % 8][int(ch)]]
+    return c == 0
+
+def verhoeff_digit(payload: str) -> str:
+    c = 0
+    for i, ch in enumerate(reversed(payload)):
+        c = D[c][P[(i + 1) % 8][int(ch)]]  # shifted by one: the check digit will sit at position 0
+    return str(INV[c])
+
+assert verhoeff_digit("236") == "3" and verhoeff_valid("2363")  # the textbook example
+assert not verhoeff_valid("2364")
+```
+
+Only `P`'s first two rows need typing; the other six are row 1 applied repeatedly, which also guards against a copying mistake in a hand-typed table. The permutation repeats every 8 positions, hence `i % 8`.
+
+## What did the tests show?
+
+For 3,000 random valid 12-digit numbers, I applied every possible error of four kinds and counted how many each check rejected:
+
+```text title="verhoeff.py output"
+Verhoeff: random 12-digit numbers passing 10.04%
+  single                   caught 100.00% (324,000 of 324,000)
+  adjacent swap            caught 100.00% (29,756 of 29,756)
+  jump swap (abc to cba)   caught 94.28% (25,398 of 26,938)
+  twin (aa to bb)          caught 95.47% (27,872 of 29,196)
+Luhn: random 12-digit numbers passing 10.00%
+  single                   caught 100.00% (324,000 of 324,000)
+  adjacent swap            caught 97.92% (29,130 of 29,749)
+  jump swap (abc to cba)   caught 0.00% (0 of 26,940)
+  twin (aa to bb)          caught 93.15% (27,254 of 29,259)
+```
+
+- **Single wrong digit:** both catch all of them.
+- **Neighbour swaps:** Verhoeff catches all of them. Luhn misses the 09 ↔ 90 swap, as covered in [Luhn and IBAN check digits](/blog/luhn-iban-check-digits/).
+- **Jump swaps** (the first and third of three digits trade places): Luhn catches none, because both digits sit in positions with the same weight, so the total doesn't change. Verhoeff's permutation differs by position, so it catches most of them.
+- **Twin errors** (a repeated digit typed as a different repeated digit): both miss a few, Verhoeff slightly fewer.
+
+## How do you validate an Aadhaar number?
+
+An Aadhaar number is **12 digits**, and the last one is a Verhoeff check digit over the first 11. Data-loss-prevention patterns, such as Microsoft Purview's, also reject numbers that start with 0 or 1. So a format check is: strip spaces, require exactly 12 digits, apply the first-digit rule your policy uses, then `verhoeff_valid`.
+
+That only proves the number was typed consistently. It doesn't prove the number was issued, or that it belongs to the person entering it; that needs UIDAI's own verification. It's also personal data: display and store a **masked** form (`XXXX XXXX 1234`) unless you have a reason to keep all 12 digits, the same principle as in [KYC data retention](/blog/kyc-data-retention-deletion/).
+
+## Which check digit should you use?
+
+Same test, same 3,000 numbers, two more schemes (mod 97 spends two of the 12 digits on its check):
+
+| Scheme                      | Where it's used                      | Single digit | Neighbour swap | Jump swap | Twin error |
+| --------------------------- | ------------------------------------ | ------------ | -------------- | --------- | ---------- |
+| Luhn                        | Card numbers, many IDs               | 100%         | 97.9%          | 0%        | 93.2%      |
+| Verhoeff                    | Aadhaar, some ID and invoice numbers | 100%         | 100%           | 94.3%     | 95.5%      |
+| 7-3-1 weights               | Passport MRZ                         | 100%         | 89.1%          | 88.8%     | 57.2%      |
+| ISO 7064 mod 97, two digits | IBAN                                 | 100%         | 100%           | 100%      | 100%       |
+
+If you're designing a new identifier and it has to stay one digit long and numeric, Verhoeff is the better choice than Luhn: same length, more errors caught. If you can afford two check characters, mod 97 catches more still. MRZ check digits are covered in [how passport MRZ check digits work](/blog/passport-mrz-check-digits/), and the UK's bank-specific rules in [UK sort code and account number checking](/blog/uk-sort-code-account-number-modulus-check/).
+
+## Summary
+
+- Verhoeff combines position-dependent **permutations** with the **dihedral group D5**, where order matters, so swaps change the result.
+- In the tests it caught **every single-digit error and every neighbour swap**, and **94.3% of jump swaps**, which Luhn misses completely.
+- Aadhaar numbers end in a Verhoeff check digit; a pass proves the number was typed consistently, not that it was issued.
+- Store and show Aadhaar numbers **masked** unless you truly need all 12 digits.

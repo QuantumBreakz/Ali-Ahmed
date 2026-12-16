@@ -63,6 +63,7 @@ export const topics: Topic[] = [
           "luhn-iban-check-digits",
           "bank-routing-number-checksum",
           "uk-sort-code-account-number-modulus-check",
+          "verhoeff-check-digit-aadhaar",
         ],
       },
       {

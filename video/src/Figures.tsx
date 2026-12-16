@@ -4539,6 +4539,35 @@ export function FigUkModulusFlow() {
   );
 }
 
+/* Verhoeff vs Luhn --------------------------------------------------------------------------------------- */
+export function FigVerhoeff() {
+  const rows: [string, string, string][] = [
+    ["One wrong digit", "100%", "100%"],
+    ["Two neighbours swapped (12 → 21)", "100%", "97.9%"],
+    ["Same digit pair changed (11 → 22)", "95.5%", "93.2%"],
+    ["Jump swap (123 → 321)", "94.3%", "0%"],
+    ["Random 12-digit number passes", "10.0%", "10.0%"],
+  ];
+  const head = { fontFamily: mono, fontSize: 19, letterSpacing: 1, textTransform: "uppercase", color: color.muted, paddingBottom: 14 } as const;
+  const cell = { fontSize: 30, padding: "20px 14px 20px 0", borderTop: `1px solid ${color.line}` } as const;
+  return (
+    <Frame kicker="12-digit numbers, every error of each kind on 3,000 of them" title="Verhoeff catches what Luhn can't">
+      <div style={{ display: "grid", gridTemplateColumns: "2.2fr 1fr 1fr", fontFamily: sans }}>
+        <div style={head}>Error</div>
+        <div style={{ ...head, color: color.accent }}>Verhoeff caught</div>
+        <div style={{ ...head, color: color.warm }}>Luhn caught</div>
+        {rows.map(([k, v, l], i) => (
+          <div key={k} style={{ display: "contents" }}>
+            <div style={{ ...cell, color: color.ink }}>{k}</div>
+            <div style={{ ...cell, color: color.ink, fontFamily: mono, background: color.accentDim, paddingLeft: 14 }}>{v}</div>
+            <div style={{ ...cell, color: i === 3 ? color.warm : color.ink, fontFamily: mono }}>{l}</div>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  );
+}
+
 export const figures = [
   { id: "fig-passport-ocr-vs-nfc", component: FigOcrVsNfc },
   { id: "fig-kyc-data-retention", component: FigKycRetention },
@@ -4620,6 +4649,7 @@ export const figures = [
   { id: "fig-reader-fixes", component: FigReaderFixes },
   { id: "fig-uk-modulus", component: FigUkModulus },
   { id: "fig-uk-modulus-flow", component: FigUkModulusFlow },
+  { id: "fig-verhoeff", component: FigVerhoeff },
   { id: "fig-xff-hops", component: FigXffHops },
   { id: "fig-migration-history", component: FigMigrationHistory },
   { id: "fig-rls-delete", component: FigRlsDelete },
