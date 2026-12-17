@@ -14,6 +14,20 @@ export interface ReaderFix {
 
 export const readerFixes: ReaderFix[] = [
   {
+    date: "2026-12-18",
+    post: "rebuild-bullmq-queue-after-redis-restart",
+    postTitle: "When Redis forgets your queue: rebuilding BullMQ jobs from the database after a restart",
+    reader: "Sunnatulla E.",
+    readerUrl: "https://medium.com/@sunnatulla_dev",
+    where: "Medium",
+    found:
+      "A completed job also stays stored under its ID, so when a re-scan marks the company in_progress again, add() does nothing and the row never leaves in_progress.",
+    verified: "On BullMQ 5.81.6, a re-scan of a completed company left it in_progress with 1 run through two boots, and the job stayed completed.",
+    changed:
+      "enqueue now retries a failed or completed job from its state and adds only when no job exists. The re-scan ran it again (2 runs, completed); the wipe, double-requeue and failed-job results are unchanged.",
+    kind: "bug",
+  },
+  {
     date: "2026-12-10",
     post: "rebuild-bullmq-queue-after-redis-restart",
     postTitle: "When Redis forgets your queue: rebuilding BullMQ jobs from the database after a restart",
