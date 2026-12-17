@@ -52,6 +52,7 @@ export const topics: Topic[] = [
           "passport-mrz-check-digits",
           "mrz-parser-python-td3-td1",
           "mrz-ocr-error-correction",
+          "mrz-ocr-missing-filler-characters",
           "ocr-accuracy-cer-wer-field-accuracy",
           "mrz-date-century-expiry",
           "calculate-age-from-date-of-birth-python",

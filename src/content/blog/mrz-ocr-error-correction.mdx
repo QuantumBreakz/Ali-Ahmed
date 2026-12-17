@@ -96,6 +96,8 @@ All three are assertions in the test file, along with the candidate lists above.
 - **The visual zone.** The document number is also printed in the human-readable part of the page; if your OCR reads both, they should agree.
 - **The chip.** On e-passports, the number from the MRZ is the key for [reading the NFC chip](/blog/nfc-epassport-chip-verification/). A wrong number fails to open the chip, which is the most decisive check of all.
 
+OCR also loses the `<` filler characters, which shifts every field after the gap. That needs a different repair, by field layout: see [rebuilding an MRZ line when OCR drops the `<` characters](/blog/mrz-ocr-missing-filler-characters/).
+
 When none of these settle it, ask the user for a new photo, with a reason they can act on ("glare over the bottom lines"), as in [preparing ID card photos for OCR](/blog/document-photo-preprocessing-ocr/).
 
 ## Summary

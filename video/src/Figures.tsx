@@ -4568,6 +4568,35 @@ export function FigVerhoeff() {
   );
 }
 
+/* MRZ fillers dropped by OCR --------------------------------------------------------------------------- */
+export function FigMrzFiller() {
+  const rows: [string, string, string, string?][] = [
+    ["Line 2, fillers at field ends", "Rebuild by field + check digits", "100% right"],
+    ["Line 2, fillers at field ends", "Pad the end to 44 characters", "6.7% right", "warm"],
+    ["Line 2, filler inside a field", "Rebuild by field + check digits", "21.1% wrong", "warm"],
+    ["Name line, read correctly", "Rule: K touching < becomes <", "38.5% left intact", "warm"],
+    ["Name line, read correctly", "Fix only the end padding", "100% left intact"],
+  ];
+  const head = { fontFamily: mono, fontSize: 19, letterSpacing: 1, textTransform: "uppercase", color: color.muted, paddingBottom: 14 } as const;
+  const cell = { fontSize: 28, padding: "20px 14px 20px 0", borderTop: `1px solid ${color.line}` } as const;
+  return (
+    <Frame kicker="Passport MRZ, OCR dropped or misread the < fillers" title="Check digits rebuild line 2; names need a narrow rule">
+      <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1.5fr 0.9fr", fontFamily: sans }}>
+        <div style={head}>Case</div>
+        <div style={head}>Approach</div>
+        <div style={{ ...head, color: color.accent }}>Result</div>
+        {rows.map(([c, a, r, tone]) => (
+          <div key={c + a} style={{ display: "contents" }}>
+            <div style={{ ...cell, color: color.muted }}>{c}</div>
+            <div style={{ ...cell, color: color.ink }}>{a}</div>
+            <div style={{ ...cell, fontFamily: mono, color: tone ? color.warm : color.accent }}>{r}</div>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  );
+}
+
 export const figures = [
   { id: "fig-passport-ocr-vs-nfc", component: FigOcrVsNfc },
   { id: "fig-kyc-data-retention", component: FigKycRetention },
@@ -4650,6 +4679,7 @@ export const figures = [
   { id: "fig-uk-modulus", component: FigUkModulus },
   { id: "fig-uk-modulus-flow", component: FigUkModulusFlow },
   { id: "fig-verhoeff", component: FigVerhoeff },
+  { id: "fig-mrz-filler", component: FigMrzFiller },
   { id: "fig-xff-hops", component: FigXffHops },
   { id: "fig-migration-history", component: FigMigrationHistory },
   { id: "fig-rls-delete", component: FigRlsDelete },
