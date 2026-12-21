@@ -1,0 +1,108 @@
+---
+title: "Validating an Emirates ID number: the 784 format, the Luhn check digit, and reading it from the card's MRZ"
+seoTitle: "Emirates ID number validation: 784 format and Luhn"
+description: "An Emirates ID number is 15 digits: 784, then 11 more, then a Luhn check digit. Tested Python that validates it, why a format check alone accepts every typo, and how to read the number from the three-line MRZ on the back of the card, where a second check digit catches the swaps Luhn misses."
+metaDescription: "Emirates ID number validation in Python: 784, 11 digits, a Luhn check digit. A format check accepted every typo; read from the card's MRZ, all were caught."
+publishedAt: 2026-12-21
+tags: [Python, KYC, Identity Verification]
+---
+
+An **Emirates ID number** has **15 digits**, usually written `784-XXXX-XXXXXXX-X`. **784** is the UAE's ISO country code, the next four digits are often (not always) the holder's birth year, and the **last digit is a Luhn check digit** over the first 14, the same algorithm card numbers use. Microsoft's data-loss-prevention rule for UAE identity card numbers requires the Luhn check to pass. A format check alone (`784` plus 12 digits) accepted **every one of 216,000 single-digit typos** in my test; adding the Luhn check rejected all of them and **97.9%** of swapped neighbouring digits. On the back of the card, the number also sits in the **three-line MRZ**, where the composite check digit caught **every swap Luhn missed**. I added Emirates ID scanning to Dacty, an age-proof app; its parser reads the number from the MRZ, and its validator checked only the format.
+
+![Emirates ID number validation, tested on 2,000 valid numbers. Every single-digit typo (216,000): the format check accepts 100%, format plus Luhn accepts 0%. Every swap of neighbouring digits (19,419): format accepts 100%, format plus Luhn accepts 2.1%. The same swaps read from the card's MRZ: Luhn plus the composite check digit accept 0.](/figures/emirates-id.webp)
+
+_A pattern match tells you the number looks like an Emirates ID. The check digit tells you it wasn't mistyped._
+
+## What is the Emirates ID number format?
+
+| Part    | Digits | Example   | Meaning                                                        |
+| ------- | ------ | --------- | -------------------------------------------------------------- |
+| Country | 3      | `784`     | UAE (ISO 3166 numeric code), on every Emirates ID              |
+| Year    | 4      | `1990`    | Often the birth year, but not always: don't validate it as one |
+| Serial  | 7      | `1234567` | Assigned by the ICP                                            |
+| Check   | 1      | `4`       | Luhn check digit over the first 14 digits                      |
+
+Strip spaces and hyphens before checking; people type it both ways.
+
+## How do you validate an Emirates ID number in Python?
+
+```python title="eid.py"
+import re
+
+def luhn_ok(n: str) -> bool:
+    total = 0
+    for i, ch in enumerate(reversed(n)):
+        d = int(ch)
+        if i % 2:
+            d = d * 2 - 9 if d > 4 else d * 2
+        total += d
+    return total % 10 == 0
+
+PATTERN = re.compile(r"^784\d{12}$")  # what a format check alone accepts
+
+def valid_eid(raw: str) -> bool:
+    n = re.sub(r"[\s-]", "", raw)
+    return bool(PATTERN.match(n)) and luhn_ok(n)
+```
+
+Don't check the four "year" digits against the date of birth. People who have built Emirates ID validators report cards where they don't match, so a year rule rejects genuine cards.
+
+## What does the check digit catch?
+
+I generated 2,000 Luhn-valid numbers and applied every single-digit typo and every swap of two neighbouring digits after the `784`:
+
+```text title="eid.py output"
+single-digit typos: format check accepts 100.0%, format+Luhn accepts 0.00% (216,000 tested)
+neighbour swaps:    format check accepts 100.0%, format+Luhn accepts 2.11% (19,419 tested)
+random 784 numbers: format+Luhn accepts 9.90%
+```
+
+- **Typos:** the regex accepts all of them, because a typo keeps the format. Luhn rejects every one.
+- **Swaps:** Luhn misses the `09` ↔ `90` swap, which is the 2.11% (see [Luhn and IBAN check digits](/blog/luhn-iban-check-digits/)).
+- **Random numbers:** about 1 in 10 passes, as with any one-digit check. A pass means "typed consistently", not "issued".
+
+While writing this I ran the Emirates ID number in Dacty's own parser test, `784199012345678`, through the check: it **fails Luhn**. It's a made-up number, which is fine for a parser test, but a validator with the Luhn check would have rejected the app's own fixture. That's the gap a format-only check hides.
+
+## Where is the number on the card's MRZ?
+
+The back of an Emirates ID carries a **TD1** machine-readable zone: three lines of 30 characters, defined in ICAO 9303 part 5. Line 1 is the document code, the issuing state (`ARE`), the **card number** (9 characters, which is not the ID number) and its check digit, then **15 characters of optional data, which on an Emirates ID hold the 15-digit ID number**:
+
+```text title="A specimen TD1 MRZ built with eid.py (not a real card)"
+ILARE1234567897784196891417774
+9001011M3101012PAK<<<<<<<<<<<1
+KHAN<<ALI<<<<<<<<<<<<<<<<<<<<<
+```
+
+```python title="eid.py: reading the TD1 MRZ"
+W = (7, 3, 1)
+def val(c): return int(c) if c.isdigit() else 0 if c == "<" else ord(c) - 55
+def cd(s): return str(sum(val(c) * W[i % 3] for i, c in enumerate(s)) % 10)
+
+def parse_td1(l1, l2):
+    composite = l1[5:30] + l2[0:7] + l2[8:15] + l2[18:29]
+    checks_ok = cd(l1[5:14]) == l1[14] and cd(l2[0:6]) == l2[6] and cd(l2[8:14]) == l2[14] and cd(composite) == l2[29]
+    return {"issuer": l1[2:5], "card": l1[5:14], "eid": l1[15:30].rstrip("<"), "mrz_ok": checks_ok}
+```
+
+The optional data has no check digit of its own in TD1, but the **composite** check digit at the end of line 2 covers it. So a number read from the MRZ is checked twice, by two different algorithms:
+
+```text title="eid.py output: swaps read from the MRZ"
+MRZ neighbour swaps in the ID number: 19,419; Luhn misses 410 (2.11%); Luhn + composite miss 0
+```
+
+The 7-3-1 weights of the composite check give the two swapped digits different weights, which is exactly what Luhn lacks for `09` and `90`. On the specimen card, each check alone also caught all 108 single-digit misreads of the number. You can paste a TD1 MRZ into the [MRZ checker](/tools/mrz-checker/) to see each check digit.
+
+## What about other GCC ID cards?
+
+Qatar, Kuwait, Bahrain and Oman also issue ID cards with a TD1 MRZ on the back, so the same parser reads their document number, dates and names, and the same composite check covers the optional data. What goes **in** the optional data, and whether the national number has its own check digit, varies by country, so check each one rather than reusing the Emirates rule. The ICAO layout and check digits are covered in [parsing an MRZ in Python](/blog/mrz-parser-python-td3-td1/), and Pakistan's 13-digit number, which has no check digit at all, in [validating a Pakistani CNIC](/blog/pakistan-cnic-number-validation/).
+
+## What doesn't a valid number prove?
+
+A valid Emirates ID number proves it was typed or read consistently. It doesn't prove the card exists, is current, or belongs to the person in front of you. That takes the issuer's verification service or the card's chip, plus a [face match against the photo](/blog/kyc-selfie-id-face-match/). It's also personal data: store a masked form (`784-XXXX-XXXXXXX-4`) unless you need the full number, as in [KYC data retention](/blog/kyc-data-retention-deletion/).
+
+## Summary
+
+- An Emirates ID number is **784 + 11 digits + a Luhn check digit**. Strip spaces and hyphens, match the pattern, then run Luhn.
+- A format check alone accepted **100% of typos**; with Luhn, **0%** of typos and **2.1%** of neighbour swaps got through.
+- Don't validate the four digits after 784 as a birth year.
+- On the card, the number is the **optional data in line 1 of the TD1 MRZ**, also covered by the **composite check digit**, which caught **every swap Luhn missed**.

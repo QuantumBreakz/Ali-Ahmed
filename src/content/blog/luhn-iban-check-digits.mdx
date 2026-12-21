@@ -50,6 +50,8 @@ luhn_valid("1909")  # also True: the 09 -> 90 swap goes unnoticed
 
 It also can't catch a completely wrong but valid-looking number. One in ten random numbers passes.
 
+Luhn isn't only on cards: the [Emirates ID number](/blog/emirates-id-number-validation/) ends in a Luhn check digit too.
+
 It misses every "jump swap" too (123 typed as 321). [Verhoeff](/blog/verhoeff-check-digit-aadhaar/), the check digit on India's Aadhaar numbers, is the same length and catches all neighbour swaps and 94% of jump swaps.
 
 US routing numbers and Mexican CLABEs use a different scheme, weights 3-7-1, which misses more swaps than Luhn does. And most domestic account numbers have no check digit at all: see [which bank numbers have a checksum](/blog/bank-routing-number-checksum/).

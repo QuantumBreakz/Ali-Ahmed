@@ -71,7 +71,7 @@ Details that matter in practice:
 
 ## What can't format validation tell you?
 
-Because there's **no check digit**, any 13 digits in the right shape pass. A single-digit typo produces another valid-looking number, possibly someone else's. So:
+Because there's **no check digit**, any 13 digits in the right shape pass. A single-digit typo produces another valid-looking number, possibly someone else's. Other national numbers do carry one: the [Emirates ID number ends in a Luhn check digit](/blog/emirates-id-number-validation/), and India's Aadhaar uses [Verhoeff](/blog/verhoeff-check-digit-aadhaar/). So:
 
 1. **Format check** at the form or OCR stage, to catch obvious mistakes early.
 2. **Consistency checks** with the rest of the application: does the gender digit match the gender on the card and the selfie? Does the number OCR'd from the card match what the user typed?

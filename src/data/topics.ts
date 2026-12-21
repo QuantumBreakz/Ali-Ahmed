@@ -61,6 +61,7 @@ export const topics: Topic[] = [
           "passport-passive-authentication-python",
           "passport-ocr-vs-nfc-chip-verification",
           "pakistan-cnic-number-validation",
+          "emirates-id-number-validation",
           "luhn-iban-check-digits",
           "bank-routing-number-checksum",
           "uk-sort-code-account-number-modulus-check",

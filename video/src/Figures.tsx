@@ -4597,6 +4597,35 @@ export function FigMrzFiller() {
   );
 }
 
+/* Emirates ID validation -------------------------------------------------------------------------------- */
+export function FigEmiratesId() {
+  const rows: [string, string, string, string][] = [
+    ["Single-digit typos (216,000)", "Format check", "100% accepted", "warm"],
+    ["Single-digit typos (216,000)", "Format + Luhn", "0% accepted", "accent"],
+    ["Neighbour swaps (19,419)", "Format check", "100% accepted", "warm"],
+    ["Neighbour swaps (19,419)", "Format + Luhn", "2.1% accepted", "warm"],
+    ["Same swaps, read from the MRZ", "Luhn + composite check digit", "0 accepted", "accent"],
+  ];
+  const head = { fontFamily: mono, fontSize: 19, letterSpacing: 1, textTransform: "uppercase", color: color.muted, paddingBottom: 14 } as const;
+  const cell = { fontSize: 28, padding: "20px 14px 20px 0", borderTop: `1px solid ${color.line}` } as const;
+  return (
+    <Frame kicker="Emirates ID numbers: 784, 11 digits, a Luhn check digit" title="A pattern match accepts every typo">
+      <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1.3fr 0.9fr", fontFamily: sans }}>
+        <div style={head}>Mistake</div>
+        <div style={head}>Check</div>
+        <div style={{ ...head, color: color.accent }}>Result</div>
+        {rows.map(([m, c, r, tone]) => (
+          <div key={m + c} style={{ display: "contents" }}>
+            <div style={{ ...cell, color: color.muted }}>{m}</div>
+            <div style={{ ...cell, color: color.ink }}>{c}</div>
+            <div style={{ ...cell, fontFamily: mono, color: tone === "warm" ? color.warm : color.accent }}>{r}</div>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  );
+}
+
 export const figures = [
   { id: "fig-passport-ocr-vs-nfc", component: FigOcrVsNfc },
   { id: "fig-kyc-data-retention", component: FigKycRetention },
@@ -4680,6 +4709,7 @@ export const figures = [
   { id: "fig-uk-modulus-flow", component: FigUkModulusFlow },
   { id: "fig-verhoeff", component: FigVerhoeff },
   { id: "fig-mrz-filler", component: FigMrzFiller },
+  { id: "fig-emirates-id", component: FigEmiratesId },
   { id: "fig-xff-hops", component: FigXffHops },
   { id: "fig-migration-history", component: FigMigrationHistory },
   { id: "fig-rls-delete", component: FigRlsDelete },
