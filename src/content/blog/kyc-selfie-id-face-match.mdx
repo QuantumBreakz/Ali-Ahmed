@@ -73,7 +73,7 @@ To keep the test self-contained, the embeddings are synthetic: a "same person" v
 
 - **Retry** is for images that can't be judged. The user gets a specific instruction, and most succeed on the second try.
 - **Review** is for faces that can be judged but don't clearly match: age gaps, glasses, an old document photo. A reviewer sees both images and the score.
-- **Match** only above a threshold set for your risk level, and only together with a passing [liveness check](/blog/active-vs-passive-liveness-detection/).
+- **Match** only above a threshold set for your risk level, and only together with a passing [liveness check](/blog/active-vs-passive-liveness-detection/), ideally one with a [certified presentation attack detection result](/blog/liveness-detection-certification-iso-30107/).
 
 Treating "low score" and "bad photo" as the same failure sends good customers to review, or worse, rejects them for a problem a better photo would fix.
 

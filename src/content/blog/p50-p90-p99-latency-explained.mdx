@@ -53,6 +53,8 @@ A page or API call often fans out to several backend calls in parallel and waits
 
 That's `1 - 0.99^n`. The simulation agrees: with 20 calls drawn from the data above, the **median page took 254 ms**, slower than the per-call **p90** of 193 ms. The tail of each component becomes the typical experience of the whole. The same applies to an LLM agent making several tool calls in a turn, or a RAG pipeline calling a retriever, a reranker and a model in sequence.
 
+The usual fix is a deadline for the whole fan-out that returns whatever finished in time. In Python, that means [an asyncio.gather timeout that keeps the partial results](/blog/asyncio-gather-timeout-partial-results/), because the obvious `wait_for(gather(...))` discards them all.
+
 ## How to use them
 
 - **Track p50 and p99 together** (p90 or p95 too, if you like). p50 alone hides the tail; p99 alone hides a general slowdown.

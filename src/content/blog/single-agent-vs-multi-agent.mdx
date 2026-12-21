@@ -13,7 +13,7 @@ tags: [AI Agents, LLMs, AI Engineering, Python]
 In Cuttlefish, separate agents handle building and scenario analysis, market signals, permits, predictions, compliance, refactoring, and a **meta-auditor** that reviews the combined result. A workflow lists which agents run, and in what mode:
 
 - **Sequential:** each agent sees the context built by the ones before it.
-- **Parallel:** independent agents run at the same time with `asyncio.gather`, cutting wall-clock time.
+- **Parallel:** independent agents run at the same time with `asyncio.gather`, cutting wall-clock time. Give the batch one deadline with care: [a timeout around `gather` throws away the agents that finished](/blog/asyncio-gather-timeout-partial-results/).
 - **Hybrid:** a mix of both.
 
 The real benefits were **separation** (each agent has a short, focused prompt and only the tools it needs) and **parallelism** (independent analyses don't wait for each other). Neither needs autonomous agents negotiating with each other; a fixed workflow did the job, and was much easier to debug.

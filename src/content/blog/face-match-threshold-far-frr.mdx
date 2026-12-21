@@ -59,7 +59,7 @@ Benchmarks use clean photos. Real verification compares a **phone selfie** with 
 - **Image quality:** glare on the card, low light, motion blur, heavy compression.
 - **Ageing:** a passport photo can be ten years old. The gap between genuine scores and impostor scores shrinks as the age difference grows.
 - **Demographics:** NIST's evaluations (NIST IR 8280, 2019) found error rates for many algorithms varied by age, sex and race, with false match rates often differing by large factors between groups. **Measure FMR and FNMR per group** on your own data before choosing one global threshold.
-- **Attacks:** a high similarity score from a printed photo is still a "match". That's why [liveness detection](/blog/face-liveness-detection-explained/) runs alongside face matching.
+- **Attacks:** a high similarity score from a printed photo is still a "match". That's why [liveness detection](/blog/face-liveness-detection-explained/) runs alongside face matching. Liveness has its own pair of error rates, APCER and BPCER, the same trade-off as FAR and FRR: see [liveness detection certification](/blog/liveness-detection-certification-iso-30107/).
 
 ## The checklist
 

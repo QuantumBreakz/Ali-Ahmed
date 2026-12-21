@@ -91,4 +91,4 @@ Keep retries **inside the worker**, so a retried item keeps its lane and the lim
 - Write results by index to keep order, and turn errors into values so one failure doesn't sink the batch.
 - Pick the limit by measuring, and pair it with a rate limiter for LLM APIs.
 
-The same pattern in Python, including where the timeout must go: [asyncio semaphores and per-task timeouts](/blog/asyncio-semaphore-timeout-concurrency/).
+The same pattern in Python, including where the timeout must go: [asyncio semaphores and per-task timeouts](/blog/asyncio-semaphore-timeout-concurrency/), and for one deadline over the whole batch, [an asyncio.gather timeout that keeps the finished results](/blog/asyncio-gather-timeout-partial-results/).
