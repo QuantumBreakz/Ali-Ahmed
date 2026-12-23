@@ -87,6 +87,7 @@ export const topics: Topic[] = [
           "homoglyph-mixed-script-detection",
           "redact-pii-logs-llm-prompts-python",
           "kyc-data-retention-deletion",
+          "device-keyed-nullifier-duplicate-id",
         ],
       },
     ],

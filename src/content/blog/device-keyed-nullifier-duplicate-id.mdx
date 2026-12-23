@@ -1,0 +1,74 @@
+---
+title: "Detecting a reused ID without storing the ID: device-keyed nullifiers in Python"
+seoTitle: "Device-keyed nullifiers: detect a reused ID privately"
+description: "How to tell that an ID document has been used before without keeping the ID number: a nullifier. Why a plain hash of an ID number is reversible, how an HMAC keyed to a per-device secret fixes it, why you normalise first, and what one device can and can't prove. Tested Python."
+metaDescription: "Detect a reused ID without storing it: a device-keyed nullifier. Why a plain hash of an ID is reversible, and how an HMAC with a keystore secret fixes it."
+publishedAt: 2026-12-23
+tags: [Python, KYC, Security, Privacy]
+---
+
+A **nullifier** lets an app notice that the same ID document was used twice **without keeping the ID number**. The naive version, `SHA-256(id_number)`, does not work: an ID number has very little entropy, so the hash can be reversed by trying every possible number. An Emirates ID is `784` plus 11 digits and a check digit, about **100 billion** possibilities; a 13-digit CNIC is 10 trillion. Either space is small enough to enumerate on a laptop, so a stolen table of plain hashes is a table of ID numbers. The fix is to key the hash with a **per-device secret** kept in the OS keychain, `HMAC-SHA256(device_secret, id)`, so the stored value is useless without the secret, and to **normalise** the number first so one ID always gives one nullifier. This is the design I used in [Dacty](/blog/kyc-selfie-id-face-match/), an on-device age-check app that stores no identity data. Below is the tested code, and the limit that matters: this detects reuse **on one device**, not across all of them.
+
+![Four properties of a device-keyed nullifier, tested. Four spellings of one Emirates ID number collapse to one nullifier after normalisation, but stay four distinct values without it. The same ID with the same device key gives the same nullifier; with a different device key it does not; the same digits under a different document type do not; and the nullifier is not equal to a plain SHA-256 of the ID.](/figures/nullifier.webp)
+
+_One ID, four ways of typing it: normalisation makes them one nullifier, keying makes the stored value irreversible._
+
+## What is a nullifier, and why not just hash the ID?
+
+A nullifier is a value you can **recompute from the same input** to check "have I seen this before?", while being **hard to turn back into the input**. For duplicate detection you store the nullifier, not the ID.
+
+The tempting version is `SHA-256(id_number)`. SHA-256 is one-way in general, but only when the input is unpredictable. An ID number is the opposite: a known format with a handful of digits of freedom. Anyone who enumerates the format and hashes each candidate gets a lookup table from hash back to ID. That is why the same trick fails for hashed emails, phone numbers and card numbers too. A **blinding salt** (`SHA-256(id + random_salt)`) breaks reuse detection, because a fresh salt each time gives a different value for the same ID, so it can't be matched.
+
+## Keying the hash to the device
+
+The fix is to make the hash depend on a secret the attacker doesn't have. Generate 32 random bytes once, keep them in the platform keystore (iOS Keychain / Android Keystore, through `expo-secure-store`), and use them as an HMAC key:
+
+```python title="nullifier.py"
+import hashlib, hmac, re, unicodedata
+
+def normalise(doc_type: str, raw: str) -> bytes:
+    """One spelling per document: Unicode digits to ASCII, drop spaces and hyphens, prefix the document type."""
+    s = "".join(str(unicodedata.digit(c)) if c.isdigit() else c for c in unicodedata.normalize("NFKC", raw))
+    return f"{doc_type}:{re.sub(r'[^0-9A-Z]', '', s.upper())}".encode()
+
+def nullifier(device_secret: bytes, doc_type: str, raw: str) -> str:
+    return hmac.new(device_secret, normalise(doc_type, raw), hashlib.sha256).hexdigest()
+```
+
+A disk dump now holds HMAC outputs. Without the 32-byte key from the keystore, the enumerate-the-format attack has nothing to hash against, because every candidate would need to be run through the unknown key. The key never leaves the secure element, and nothing stores the raw ID.
+
+## Why normalise before hashing?
+
+A hash is exact: one changed character gives a different digest. People and OCR produce the same ID many ways, so the nullifier has to see a single canonical form or the same person slips through as "new". The test feeds four spellings of one Emirates ID, including Arabic-Indic digits:
+
+```text title="nullifier.py output"
+spellings of one ID: 4 | distinct without normalising: 4 | distinct with: 1
+same ID, same key  -> same nullifier: True
+same ID, other key -> same nullifier: False
+same digits, other document type -> same nullifier: False
+plain SHA-256 of the ID equals the nullifier: False
+```
+
+- **Four spellings, one nullifier.** `NFKC` folds `٧٨٤…` to `784…`, the regex drops spaces and hyphens, and the case is fixed, so `784-1987-7531042-2` and its variants all match.
+- **Same key, same ID, same value**, which is what makes duplicate detection work at all.
+- **A different device key gives a different value**, so two devices never produce matching nullifiers even for the same person (more on that below).
+- **The document type is part of the input**, so a CNIC and a passport that happen to share digits don't collide.
+
+## What this does and doesn't stop
+
+A per-device secret is the right trade-off for an app that stores nothing centrally, but be honest about its scope:
+
+- **It stops reuse on one device.** The same ID scanned twice on the same phone is caught.
+- **It does not stop reuse across devices.** Each device has its own secret, so the nullifiers differ. Global uniqueness needs a **shared** key or a public nullifier registry, and a shared key is exactly the secret you were avoiding keeping. In Dacty the global check is left to an on-chain nullifier enforced by the circuit, not the phone.
+- **If the secret leaks, the format is enumerable again.** The keystore is the whole defence. On a rooted device it can fall.
+
+If you _do_ keep a central table and need cross-device detection, the equivalent protection is a **slow** keyed hash so that even someone with the key can't enumerate cheaply. PBKDF2 with 600,000 iterations (the OWASP figure for PBKDF2-HMAC-SHA256) costs about **108 ms per guess** on one core in the test, which turns enumerating a billion candidates into years of CPU rather than minutes. It's the same reasoning as [hashing passwords](/blog/kyc-data-retention-deletion/): low-entropy secrets need a slow hash, not a fast one.
+
+## Summary
+
+- A **nullifier** detects a reused ID without storing the ID. Store the nullifier, never the number.
+- A plain `SHA-256(id)` is reversible: the ID-number space (about 100 billion for an Emirates ID) is small enough to enumerate. A random salt breaks matching.
+- Key the hash with a **32-byte per-device secret from the keystore** (HMAC), and **normalise** the number first so one ID gives one value.
+- A device-keyed nullifier catches duplicates **on that device only**; cross-device uniqueness needs a shared key or a registry. If you must keep a central table, use a **slow** keyed hash.
+
+This sits in the same no-data-kept design as [how KYC data retention and deletion works](/blog/kyc-data-retention-deletion/), and the ID numbers it hashes are the ones validated in [the Emirates ID](/blog/emirates-id-number-validation/) and [Pakistani CNIC](/blog/pakistan-cnic-number-validation/) posts.

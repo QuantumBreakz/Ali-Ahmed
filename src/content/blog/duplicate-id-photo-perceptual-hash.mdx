@@ -86,7 +86,7 @@ A linear scan is fine for thousands of documents. At millions, index the hashes:
 
 ## What should happen on a match?
 
-A match is a **signal for review**, not an automatic rejection. The same face can appear legitimately (one person opening a business account and a personal one), and the hash can't tell a reused photo from a photo of a photo. Record the matched account and distance in the case, alongside the other checks such as [face matching](/blog/face-match-threshold-far-frr/) and [liveness detection](/blog/face-liveness-detection-explained/), so the reviewer sees everything at once. The flow around these checks is in [how KYC identity verification works](/blog/how-kyc-identity-verification-works/).
+A match is a **signal for review**, not an automatic rejection. The same face can appear legitimately (one person opening a business account and a personal one), and the hash can't tell a reused photo from a photo of a photo. Record the matched account and distance in the case, alongside the other checks such as [face matching](/blog/face-match-threshold-far-frr/) and [liveness detection](/blog/face-liveness-detection-explained/), so the reviewer sees everything at once. To catch reuse of the ID **number** rather than its photo, without keeping the number, see [device-keyed nullifiers](/blog/device-keyed-nullifier-duplicate-id/). The flow around these checks is in [how KYC identity verification works](/blog/how-kyc-identity-verification-works/).
 
 ## Summary
 

@@ -4626,6 +4626,34 @@ export function FigEmiratesId() {
   );
 }
 
+/* Device-keyed nullifier ------------------------------------------------------------------------------- */
+export function FigNullifier() {
+  const rows: [string, string, string][] = [
+    ["Four spellings of one ID, no normalising", "4 distinct nullifiers", "warm"],
+    ["Four spellings, after normalising", "1 nullifier", "accent"],
+    ["Same ID, same device key", "same nullifier (reuse caught)", "accent"],
+    ["Same ID, a different device key", "different nullifier", "accent"],
+    ["Same digits, a different document type", "different nullifier", "accent"],
+    ["Nullifier equals a plain SHA-256 of the ID", "no (it is keyed)", "accent"],
+  ];
+  const head = { fontFamily: mono, fontSize: 19, letterSpacing: 1, textTransform: "uppercase", color: color.muted, paddingBottom: 14 } as const;
+  const cell = { fontSize: 27, padding: "18px 14px 18px 0", borderTop: `1px solid ${color.line}` } as const;
+  return (
+    <Frame kicker="HMAC(device_secret, docType + normalised ID), tested" title="One ID, one nullifier, and only on this device">
+      <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", fontFamily: sans }}>
+        <div style={head}>Input</div>
+        <div style={{ ...head, color: color.accent }}>Stored nullifier</div>
+        {rows.map(([m, r, tone]) => (
+          <div key={m} style={{ display: "contents" }}>
+            <div style={{ ...cell, color: color.ink }}>{m}</div>
+            <div style={{ ...cell, fontFamily: mono, color: tone === "warm" ? color.warm : color.accent }}>{r}</div>
+          </div>
+        ))}
+      </div>
+    </Frame>
+  );
+}
+
 export const figures = [
   { id: "fig-passport-ocr-vs-nfc", component: FigOcrVsNfc },
   { id: "fig-kyc-data-retention", component: FigKycRetention },
@@ -4710,6 +4738,7 @@ export const figures = [
   { id: "fig-verhoeff", component: FigVerhoeff },
   { id: "fig-mrz-filler", component: FigMrzFiller },
   { id: "fig-emirates-id", component: FigEmiratesId },
+  { id: "fig-nullifier", component: FigNullifier },
   { id: "fig-xff-hops", component: FigXffHops },
   { id: "fig-migration-history", component: FigMigrationHistory },
   { id: "fig-rls-delete", component: FigRlsDelete },
