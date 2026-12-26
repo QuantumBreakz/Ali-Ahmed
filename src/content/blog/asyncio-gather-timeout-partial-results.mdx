@@ -24,7 +24,7 @@ except TimeoutError:
     results = None  # the 3 calls that finished are lost too
 ```
 
-That's fine when the batch is all-or-nothing. It's wasteful when each call is an LLM request you've already paid for, or a lookup the page can show without the slow ones. The same happens with `async with asyncio.timeout(0.2):` around a gather of coroutines.
+That's fine when the batch is all-or-nothing. It's wasteful when each call is an LLM request you've already paid for, or a lookup the page can show without the slow ones. The same happens with `async with asyncio.timeout(0.2):` around a gather of coroutines. (A timeout can also run well past its deadline when the code inside blocks or swallows the cancellation: see [why a 1-second asyncio timeout can run for 5](/blog/python-asyncio-timeout/).)
 
 ## How do you keep the results that finished?
 

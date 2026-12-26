@@ -32,7 +32,7 @@ async def map_limit(items, limit: int, worker, timeout: float | None = None):
 ```
 
 - **`asyncio.Semaphore(limit)`** lets `limit` tasks hold it at once; the rest wait in line.
-- **`asyncio.timeout()`** (Python 3.11+) cancels the work inside it when time runs out and raises `TimeoutError`. On older versions, `asyncio.wait_for(worker(item), timeout)` does the same job.
+- **`asyncio.timeout()`** (Python 3.11+) cancels the work inside it when time runs out and raises `TimeoutError`. On older versions, `asyncio.wait_for(worker(item), timeout)` does the same job. Both only request cancellation at the next `await`, so blocking calls or a bare `except` inside the worker can make them run long: [the four asyncio timeout traps, measured](/blog/python-asyncio-timeout/).
 - **`return_exceptions=True`** returns each failure in its place in the results list. Without it, the first exception propagates from `gather`, and you lose every result that did succeed.
 
 All the coroutines are still **created** up front; only their execution is limited. For hundreds of thousands of items, feed a fixed number of worker tasks from an `asyncio.Queue` instead, so you don't hold that many coroutine objects in memory.

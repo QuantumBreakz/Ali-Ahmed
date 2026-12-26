@@ -43,6 +43,7 @@ export const site = {
     "https://medium.com/@ali.ahmed.work.dev",
     "https://aliahmed-ai.blogspot.com/",
     "https://quantumbreakz.hashnode.dev/",
+    "https://hackernoon.com/u/quantumbreakz",
     "https://app.daily.dev/quantumbreakz",
     "https://peerlist.io/aliahmed1012",
     "https://huggingface.co/quantumbreakz",

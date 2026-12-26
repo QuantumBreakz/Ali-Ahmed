@@ -1,0 +1,218 @@
+---
+title: "Python asyncio timeouts: asyncio.timeout() vs wait_for, and why a 1-second timeout can run for 5"
+seoTitle: "Python asyncio timeout: timeout() vs wait_for, 4 traps"
+description: "How to put a timeout on async code in Python with asyncio.timeout(), wait_for and timeout_at, and the four ways a timeout silently runs long: a swallowed CancelledError, blocking code, slow cleanup and to_thread. Measured on Python 3.13 and 3.14, with a tested fix for each."
+metaDescription: "Use async with asyncio.timeout(s) in Python 3.11+. But a timeout is only a cancel request: a 1 s timeout ran 3–5 s in 4 of 6 tests. The fixes, measured."
+publishedAt: 2026-12-27
+tags: [Python, Reliability, AI Engineering, Performance]
+video:
+  src: /videos/asyncio-deadline.mp4
+  poster: /videos/asyncio-deadline.jpg
+  title: "Why a 1-second asyncio timeout can run for 5 seconds"
+  duration: PT26S
+  transcript: "A timeline with a deadline line at 1 second. The code async with asyncio.timeout(1.0) around await asyncio.sleep(5) raises TimeoutError at 1.00 seconds. Then the same timeout over three common bugs, with a clock running to 5 seconds: a retry loop with a bare except runs to 5.01 seconds and raises no error, a blocking time.sleep(3) returns at 3.01 seconds with no error, and slow cleanup in a finally block raises TimeoutError 2 seconds late. The reason: a timeout is a cancellation request delivered at the next await, in six steps from the deadline passing to TimeoutError, and blocking code, a bare except and slow cleanup each break a different step. The closing card says 4 of 6 cases overran and 2 raised nothing, and lists the measured fixes: catch Exception instead of BaseException (1.00 seconds), cap cleanup with its own 0.2 second timeout (1.20 seconds), move blocking work to a thread with a stop flag (the thread stops at 1.05 seconds), and use asyncio.wait plus cancel when you must return on time (1.00 seconds)."
+---
+
+To put a timeout on async code in Python 3.11 or later, wrap it in **`async with asyncio.timeout(seconds):`**. When the deadline passes, the code inside is cancelled and you get a **`TimeoutError`**. For a single awaitable, `await asyncio.wait_for(coro, seconds)` does the same, and since Python 3.12 it runs on the same machinery. What the documentation's examples don't show is that **a timeout is only a request to cancel**, delivered at your code's next `await`. If your code blocks, swallows the cancellation, or takes its time cleaning up, the deadline slips. I measured six common shapes of async code under a 1-second `asyncio.timeout()` on Python 3.13.7 and 3.14.3. **Four of the six ran for 3 or 5 seconds, and two of those raised no error at all.** Each one has a short fix, all tested below.
+
+![Timeline of a 1-second asyncio.timeout over six cases, measured on Python 3.13 and 3.14. A plain await raises TimeoutError at 1.00 s. Slow cleanup in a finally block raises TimeoutError 2 s late. A retry loop with a bare except returns normally at 5.01 s with no error. A blocking time.sleep(3) returns at 3.01 s with no error. Blocking code followed by an await raises TimeoutError 2 s late. asyncio.to_thread raises on time, but the thread keeps running to 3.02 s.](/figures/asyncio-deadlines.webp)
+
+_Same `asyncio.timeout(1.0)` six times. Only the first and last raised on time, and the last left its thread running._
+
+## How do you add a timeout to an await in Python asyncio?
+
+There are three tools, and they all raise the built-in `TimeoutError`:
+
+```python title="three_ways.py"
+import asyncio
+
+async def main():
+    # 1. A block of code (Python 3.11+): the usual choice
+    try:
+        async with asyncio.timeout(2.0):
+            reply = await call_model(prompt)
+    except TimeoutError:
+        reply = None
+
+    # 2. A single awaitable (any version)
+    reply = await asyncio.wait_for(call_model(prompt), timeout=2.0)
+
+    # 3. An absolute deadline, shared by several steps (Python 3.11+)
+    loop = asyncio.get_running_loop()
+    async with asyncio.timeout_at(loop.time() + 10):
+        user = await fetch_user()
+        reply = await call_model(build_prompt(user))
+```
+
+Since Python 3.11, `asyncio.TimeoutError` is just another name for the built-in `TimeoutError` (`asyncio.TimeoutError is TimeoutError` printed `True` on both versions), so `except TimeoutError:` catches all three. The old name still works but is deprecated.
+
+| Tool                               | Times out                              | Use it when                                              |
+| ---------------------------------- | -------------------------------------- | -------------------------------------------------------- |
+| `async with asyncio.timeout(s)`    | Everything inside the block            | Default on 3.11+                                         |
+| `asyncio.wait_for(aw, s)`          | One awaitable                          | Python 3.10 or older, or a one-liner                     |
+| `async with asyncio.timeout_at(t)` | Everything inside, until loop time `t` | One deadline across retries or steps                     |
+| `asyncio.wait(tasks, timeout=s)`   | Nothing: it only stops waiting         | A batch where you keep what finished, or must return now |
+
+`wait_for` is not the safer option: since Python 3.7 it **waits for the cancelled task to finish cancelling**, and in my test it overran by exactly as much as `asyncio.timeout()` did (3.00 s for a 1 s timeout, with slow cleanup).
+
+## Why did a 1-second timeout run for 5 seconds?
+
+Because of how the timeout fires. When the deadline passes, the event loop runs a timer that calls `task.cancel()`. That doesn't stop anything by itself: it asks for a `CancelledError` to be raised **at the task's next `await`**. Your `finally` blocks then run, and only when the `CancelledError` reaches the `async with` does it become a `TimeoutError`. Each step can fail:
+
+![How asyncio.timeout fires, in six steps: the deadline passes, the loop gets a turn and runs the timer, task.cancel() requests a CancelledError, the next await raises it inside your code, finally blocks run, and the async with raises TimeoutError. Blocking code stops step 2 because the loop gets no turn until it returns. A bare except or except BaseException eats the CancelledError at step 4. Slow cleanup at step 5 runs past the deadline. If the work finishes before the cancellation lands, no TimeoutError is raised at all.](/figures/asyncio-deadlines-flow.webp)
+
+_Three of the six steps depend on code you wrote._
+
+Here are the six cases from the timeline, each inside `async with asyncio.timeout(1.0)`:
+
+```python title="timeouts.py"
+async def normal():
+    await asyncio.sleep(5)
+
+async def slow_cleanup():
+    try:
+        await asyncio.sleep(5)
+    finally:
+        await asyncio.sleep(2)          # closing a connection politely
+
+async def swallows_cancel():
+    for _ in range(5):                   # a retry loop with a bare except
+        try:
+            await asyncio.sleep(1)
+        except BaseException:
+            pass
+    return "done"
+
+async def blocking_sync():
+    time.sleep(3)                        # requests.get(), a CPU loop, a sync DB driver
+    return "done"
+
+async def to_thread_work():
+    await asyncio.to_thread(slow_thread_work)   # 3 s of work in a thread
+```
+
+| Case                      | Took   | Raised         | What happened                                                          |
+| ------------------------- | ------ | -------------- | ---------------------------------------------------------------------- |
+| `await asyncio.sleep(5)`  | 1.00 s | `TimeoutError` | Works as documented                                                    |
+| Slow cleanup in `finally` | 3.00 s | `TimeoutError` | The 2 s of cleanup ran after the deadline                              |
+| Retry loop, bare `except` | 5.01 s | Nothing        | The loop ate the `CancelledError` and kept going                       |
+| Blocking `time.sleep(3)`  | 3.01 s | Nothing        | The loop never got a turn; the block finished before the cancel landed |
+| Blocking, then real I/O   | 3.00 s | `TimeoutError` | The cancel landed at the first await after the block                   |
+| `asyncio.to_thread(work)` | 1.00 s | `TimeoutError` | Raised on time, but the thread kept running until 3.02 s               |
+
+The numbers were the same on 3.13.7 and 3.14.3 to within 0.01 s. The two silent cases are the dangerous ones: your code thinks it met the deadline, so nothing in your logs or metrics says it didn't. One more edge: blocking code followed by a single `await asyncio.sleep(0)` also returned normally with no error. Two `sleep(0)` calls, or any await that actually waits, raised `TimeoutError` at 3.00 s.
+
+## How do you stop a swallowed CancelledError from breaking the timeout?
+
+Catch `Exception`, not `BaseException`, and never use a bare `except:` around an `await`. `CancelledError` has inherited from `BaseException` since Python 3.8 precisely so that ordinary error handling lets it through:
+
+```python title="fix_swallow.py"
+async def retry_fixed():
+    for _ in range(5):
+        try:
+            await call_once()
+        except Exception:          # CancelledError is not an Exception
+            await asyncio.sleep(backoff())
+    return "done"
+```
+
+With that one change the same retry loop raised `TimeoutError` at **1.00 s**. If you really need to run something on cancellation, catch `asyncio.CancelledError`, do the work, and **re-raise it**. The same rule matters for retry wrappers around LLM calls; see [retries, backoff and fallbacks for LLM APIs](/blog/llm-api-retries-backoff-fallbacks/).
+
+## Why doesn't a timeout interrupt blocking code?
+
+asyncio is cooperative: the timer that fires the timeout runs on the same thread as your code, so while `time.sleep()`, `requests.get()` or a tight CPU loop holds the thread, nothing else runs. The fix is to move blocking work off the event loop with `asyncio.to_thread()`. But a thread can't be cancelled from outside, so the timeout only stops the _waiting_: in my test the thread kept working for another 2 seconds after `TimeoutError`. Give the thread a stop flag it checks:
+
+```python title="fix_blocking.py"
+import asyncio, threading, time
+
+def work(stop: threading.Event):
+    for _ in range(30):                 # 30 chunks of 0.1 s
+        if stop.is_set():
+            return "stopped"
+        time.sleep(0.1)                 # one chunk of blocking work
+    return "finished"
+
+async def run_work(timeout: float):
+    stop = threading.Event()
+    try:
+        async with asyncio.timeout(timeout):
+            return await asyncio.to_thread(work, stop)
+    finally:
+        stop.set()                      # tell the thread to give up
+```
+
+The timeout raised at **1.00 s** and the thread stopped at **1.05 s**, at its next check. For work you can't split into chunks, such as a C extension call, the only hard stop is a separate process you can kill.
+
+## How do you keep cleanup from running past the deadline?
+
+Give the cleanup its own, short timeout inside the `finally`:
+
+```python title="fix_cleanup.py"
+async def call_with_bounded_cleanup():
+    try:
+        await asyncio.sleep(5)                    # the real work
+    finally:
+        try:
+            async with asyncio.timeout(0.2):
+                await close_connection()          # took 2 s in the test
+        except TimeoutError:
+            pass                                  # give up on a polite close
+```
+
+The total dropped from 3.00 s to **1.20 s**: the 1 s deadline plus the 0.2 s cleanup budget. A nested timeout works inside a task that is already being cancelled.
+
+## How do you return on time even if the task is slow to cancel?
+
+When the caller must get an answer at the deadline, for example an HTTP handler with its own budget, don't await the cancelled task at all. Run the work as a task, stop _waiting_ with `asyncio.wait`, and let the cancellation finish in the background:
+
+```python title="fix_return_on_time.py"
+_cancelling: set[asyncio.Task] = set()   # keeps cancelled tasks alive until they finish
+
+async def with_hard_deadline(coro, timeout: float):
+    task = asyncio.create_task(coro)
+    done, _ = await asyncio.wait({task}, timeout=timeout)
+    if task in done:
+        return task.result()
+    task.cancel()              # request cancellation, but don't wait for it
+    _cancelling.add(task)
+    task.add_done_callback(_cancelling.discard)
+    raise TimeoutError
+```
+
+This returned at **1.00 s** while the task's slow cleanup finished on its own at 3.00 s. The set matters: the event loop only keeps a weak reference to tasks, so a cancelled task nobody holds can be garbage-collected before its cleanup runs. The same idea scales to a batch: [asyncio.gather with one deadline, keeping the results that finished](/blog/asyncio-gather-timeout-partial-results/).
+
+## How do you put one deadline on several retries?
+
+Use `asyncio.timeout_at()` for the total budget and a plain `asyncio.timeout()` for each attempt. The inner timeout bounds one try; the outer one stops the retrying:
+
+```python title="fix_total_deadline.py"
+async def call_with_total_deadline(total=1.0, per_try=0.4):
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + total
+    async with asyncio.timeout_at(deadline):
+        while True:
+            try:
+                async with asyncio.timeout(per_try):
+                    return await flaky_call()
+            except TimeoutError:
+                if loop.time() >= deadline:
+                    raise
+```
+
+With a call that always hung, attempts started at 0.0, 0.4 and 0.8 s, and the whole thing raised `TimeoutError` at **1.00 s**: the third attempt was cut short by the outer deadline, not allowed its full 0.4 s. If the budget is only known later, `asyncio.timeout(None)` followed by `cm.reschedule(...)` lets you set or extend it.
+
+## What about timeouts on many tasks at once?
+
+A timeout around a batch cancels the whole batch. To keep the results that finished, use `asyncio.wait` as in [the gather deadline post](/blog/asyncio-gather-timeout-partial-results/). To cap how many calls run at once, put each call's timeout _inside_ the semaphore, or tasks time out while still waiting for a slot: [asyncio.Semaphore with per-task timeouts](/blog/asyncio-semaphore-timeout-concurrency/). And when the client that asked for the work has gone away, cancel the work rather than letting a timeout clean up later: [cancel the LLM call when the client disconnects](/blog/cancel-llm-request-client-disconnect-nodejs/) shows the Node.js version.
+
+## Summary
+
+- Use **`async with asyncio.timeout(s)`** on Python 3.11+, `wait_for` on older versions, `timeout_at` for one deadline across steps. All raise `TimeoutError`.
+- A timeout is a **cancellation request delivered at the next `await`**. In my tests a 1 s timeout ran 3 to 5 s in **4 of 6 cases**, and **2 raised nothing**.
+- **Bare `except` / `except BaseException`** eats the cancellation: catch `Exception`, or re-raise `CancelledError` (1.00 s after the fix).
+- **Blocking code** can't be interrupted: use `to_thread` with a stop flag (the thread stopped at 1.05 s).
+- **Slow cleanup** runs past the deadline: give it its own small timeout (1.20 s).
+- **Must answer on time?** `asyncio.wait` and cancel without awaiting (1.00 s).
+- Everything above ran on Python 3.13.7 and 3.14.3; the scripts are in the code blocks.
+
+More on calling LLM and HTTP APIs reliably is in the [production LLM engineering guide](/topics/production-llm-engineering/).

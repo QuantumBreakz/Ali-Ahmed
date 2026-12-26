@@ -161,6 +161,7 @@ export const topics: Topic[] = [
           "llm-api-retries-backoff-fallbacks",
           "llm-rate-limiter-token-bucket-nodejs",
           "limit-concurrent-promises-nodejs",
+          "python-asyncio-timeout",
           "asyncio-semaphore-timeout-concurrency",
           "asyncio-gather-timeout-partial-results",
           "llm-structured-output-validation",
@@ -202,6 +203,11 @@ export const topics: Topic[] = [
         question: "How do you stay under an LLM provider's rate limits?",
         answer:
           "Providers usually limit both requests per minute and tokens per minute. A client-side token bucket for each, reserving an estimated token count before the call and correcting it with the real usage afterwards, avoids most 429s. Cap concurrency separately, and keep retries behind the limiter.",
+      },
+      {
+        question: "How do you add a timeout to async code in Python?",
+        answer:
+          "On Python 3.11+, wrap the code in async with asyncio.timeout(seconds); on older versions use asyncio.wait_for. Both raise TimeoutError. The timeout only requests cancellation at the next await, so blocking calls, a bare except that swallows CancelledError, or slow cleanup in a finally block can make it run long, sometimes without raising anything.",
       },
       {
         question: "How do you put one timeout on asyncio.gather without losing finished results?",

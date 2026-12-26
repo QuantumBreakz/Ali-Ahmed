@@ -68,7 +68,7 @@ export async function withRetry(call, { attempts = 4, baseMs = 500, maxMs = 20_0
 Three details matter:
 
 - **`Retry-After` wins** over the computed backoff when it's longer. The provider is telling you when capacity returns; retrying sooner just earns another 429.
-- **The budget** stops a request from hanging for minutes. If `Retry-After` says 120 seconds and your user is waiting on a chat reply, failing fast (or falling back) is better than a two-minute spinner.
+- **The budget** stops a request from hanging for minutes. (In Python, check that your retry loop catches `Exception`, not `BaseException`: a bare `except` swallows the cancellation and lets a 1-second asyncio timeout run for 5, [as measured here](/blog/python-asyncio-timeout/).) If `Retry-After` says 120 seconds and your user is waiting on a chat reply, failing fast (or falling back) is better than a two-minute spinner.
 - **`attempts` counts the first call**, so 4 means one call plus up to three retries.
 
 ## How do fallbacks fit in?

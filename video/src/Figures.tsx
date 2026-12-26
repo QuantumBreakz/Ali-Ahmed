@@ -4328,6 +4328,190 @@ export function FigGatherDeadline() {
   );
 }
 
+/* asyncio timeouts: what asyncio.timeout(1) actually did ------------------------------------------------ */
+export function FigAsyncioTimeoutTimeline() {
+  // Measured on Python 3.13.7 and 3.14.3 (identical to 0.01 s).
+  const rows: { label: string; end: number; outcome: string; bad: boolean; ghost?: number }[] = [
+    { label: "await asyncio.sleep(5)", end: 1.0, outcome: "TimeoutError at 1.00 s", bad: false },
+    { label: "slow cleanup in finally", end: 3.0, outcome: "TimeoutError, 2 s late", bad: true },
+    { label: "retry loop, bare except", end: 5.01, outcome: "no error, returned at 5.01 s", bad: true },
+    { label: "blocking time.sleep(3)", end: 3.01, outcome: "no error, returned at 3.01 s", bad: true },
+    { label: "blocking, then await I/O", end: 3.0, outcome: "TimeoutError, 2 s late", bad: true },
+    { label: "asyncio.to_thread(work)", end: 1.0, outcome: "raised on time; thread ran to 3.02 s", bad: false, ghost: 3.02 },
+  ];
+  const LW = 420; // label column
+  const CW = 1456 - LW - 20; // chart width
+  const x = (sec: number) => (sec / 5.2) * CW;
+  const rowH = 84;
+  return (
+    <Frame kicker="Python 3.13 and 3.14 · async with asyncio.timeout(1.0)" title="A 1-second timeout ran for 3 or 5 seconds in 4 of 6 cases">
+      <div style={{ position: "relative", height: 580, fontFamily: sans }}>
+        {/* axis */}
+        {[0, 1, 2, 3, 4, 5].map((t) => (
+          <div key={t} style={{ position: "absolute", left: LW + x(t), top: 0, bottom: 30, width: 1, background: color.line }}>
+            <div style={{ position: "absolute", bottom: -34, left: -18, fontFamily: mono, fontSize: 20, color: color.faint, whiteSpace: "nowrap" }}>
+              {t} s
+            </div>
+          </div>
+        ))}
+        {/* deadline */}
+        <div style={{ position: "absolute", left: LW + x(1) - 2, top: -14, bottom: 30, width: 4, background: color.accent, opacity: 0.9 }} />
+        <div style={{ position: "absolute", left: LW + x(1) + 12, top: -22, fontFamily: mono, fontSize: 20, color: color.accent }}>deadline</div>
+        {rows.map((r, i) => {
+          const top = 30 + i * rowH;
+          const tone = r.bad ? color.warm : color.accent;
+          return (
+            <div key={r.label}>
+              <div
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  width: LW - 24,
+                  top: top + 10,
+                  fontFamily: mono,
+                  fontSize: 23,
+                  color: color.ink,
+                  textAlign: "right",
+                }}
+              >
+                {r.label}
+              </div>
+              {r.ghost && (
+                <div
+                  style={{
+                    position: "absolute",
+                    left: LW,
+                    top: top + 8,
+                    width: x(r.ghost),
+                    height: 34,
+                    borderRadius: 6,
+                    border: `2px dashed ${color.muted}`,
+                  }}
+                />
+              )}
+              <div
+                style={{
+                  position: "absolute",
+                  left: LW,
+                  top: top + 8,
+                  width: x(r.end),
+                  height: 34,
+                  borderRadius: 6,
+                  background: r.bad ? color.warmDim : color.accentDim,
+                  borderRight: `5px solid ${tone}`,
+                }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  ...(x(r.ghost ?? r.end) > CW * 0.7
+                    ? { right: 1456 - (LW + x(r.end)) + 22, textAlign: "right" as const }
+                    : { left: LW + Math.max(x(r.ghost ?? r.end), x(1)) + 18 }),
+                  top: top + 12,
+                  fontSize: 23,
+                  color: tone,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {r.outcome}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Frame>
+  );
+}
+
+/* asyncio timeouts: how the timeout fires, and where it breaks -------------------------------------------- */
+export function FigAsyncioTimeoutMechanism() {
+  const steps: [string, string, string][] = [
+    ["Deadline passes", "the loop has a timer for it", ""],
+    ["Loop gets a turn", "and runs the timer", "blocking code: no turn until it returns"],
+    ["task.cancel()", "requests a CancelledError", ""],
+    ["Next await raises", "CancelledError inside your code", "except BaseException / bare except eats it"],
+    ["finally blocks run", "cleanup, connection close", "slow cleanup runs past the deadline"],
+    ["TimeoutError", "raised to your code", ""],
+  ];
+  const BW = 214;
+  const gap = (1456 - BW * 6) / 5;
+  return (
+    <Frame kicker="Inside async with asyncio.timeout()" title="A timeout is a cancellation request, delivered at the next await">
+      <div style={{ position: "relative", height: 580, fontFamily: sans }}>
+        {steps.map(([head, sub, breaks], i) => {
+          const left = i * (BW + gap);
+          const last = i === steps.length - 1;
+          return (
+            <div key={head}>
+              <div
+                style={{
+                  position: "absolute",
+                  left,
+                  top: 40,
+                  width: BW,
+                  height: 190,
+                  borderRadius: 14,
+                  background: last ? color.accentDim : color.surface,
+                  border: `2px solid ${last ? color.accent : color.line}`,
+                  padding: "22px 18px",
+                  boxSizing: "border-box",
+                }}
+              >
+                <div style={{ fontFamily: mono, fontSize: 18, color: color.faint }}>{String(i + 1).padStart(2, "0")}</div>
+                <div style={{ marginTop: 10, fontSize: 27, lineHeight: 1.15, color: last ? color.accent : color.ink }}>{head}</div>
+                <div style={{ marginTop: 10, fontSize: 20, lineHeight: 1.3, color: color.muted }}>{sub}</div>
+              </div>
+              {!last && (
+                <div style={{ position: "absolute", left: left + BW + 6, top: 122, width: gap - 12, height: 3, background: color.faint }}>
+                  <div
+                    style={{
+                      position: "absolute",
+                      right: -2,
+                      top: -7,
+                      width: 0,
+                      height: 0,
+                      borderTop: "8px solid transparent",
+                      borderBottom: "8px solid transparent",
+                      borderLeft: `12px solid ${color.faint}`,
+                    }}
+                  />
+                </div>
+              )}
+              {breaks && (
+                <>
+                  <div style={{ position: "absolute", left: left + BW / 2 - 1, top: 232, width: 2, height: 70, background: color.warm }} />
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: left - 12,
+                      width: BW + 24,
+                      top: 304,
+                      borderRadius: 12,
+                      background: color.warmDim,
+                      border: `2px solid ${color.warm}`,
+                      padding: "16px 16px",
+                      boxSizing: "border-box",
+                      fontSize: 21,
+                      lineHeight: 1.3,
+                      color: color.warm,
+                      textAlign: "center",
+                    }}
+                  >
+                    {breaks}
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+        <div style={{ position: "absolute", left: 0, right: 0, top: 480, fontSize: 25, color: color.muted, textAlign: "center", lineHeight: 1.4 }}>
+          If the work finishes before the cancellation lands at step 4, <span style={{ color: color.warm }}>no TimeoutError is raised at all</span>.
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
 /* Routing number 3-7-1 check --------------------------------------------------------------------------- */
 export function FigRoutingChecksum() {
   const digits = "021000021".split("").map(Number);
@@ -4746,4 +4930,6 @@ export const figures = [
   { id: "fig-gather-deadline", component: FigGatherDeadline },
   { id: "fig-routing-checksum", component: FigRoutingChecksum },
   { id: "fig-age-shortcuts", component: FigAgeShortcuts },
+  { id: "fig-asyncio-deadlines", component: FigAsyncioTimeoutTimeline },
+  { id: "fig-asyncio-deadlines-flow", component: FigAsyncioTimeoutMechanism },
 ] as const;
